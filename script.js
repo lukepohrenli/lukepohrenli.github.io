@@ -12,12 +12,14 @@
   ];
   var N = PROJECTS.length;
 
-  var TEXT = "Welcome Stranger, This is Luke Poh's personal portfolio";
+  var TEXT = "Welcome Visitor, This is Luke Poh's personal portfolio";
   var CHAR_MS = 130, FAST_MS = 25, PAUSE_MS = 1400, FLOW_MS = 110;
   var DOWN_STEP_MS = 110, STEP_COOLDOWN_MS = 700;
   var DOWN_COLS = [-420, 0, 420];
-  var DOWN_ROWS = [-300, -750, -1200, -1650, -2100, -2550, -3000];
-  var CAM_MIN = 0, CAM_MAX = 2400, WALK_STEP = 250;
+  var CORR = 12000;
+  var DOWN_ROWS = [];
+  for (var zr = -300; zr > -CORR + 600; zr -= 900) DOWN_ROWS.push(zr);
+  var CAM_MIN = 0, CAM_MAX = CORR - 1200, WALK_STEP = 250;
 
   var body = document.body;
   var intro = document.getElementById('intro');
@@ -74,7 +76,7 @@
       a.href = '#';
       a.setAttribute('data-open', i);
       a.style.setProperty('--x', (left ? -684 : 684) + 'px');
-      a.style.setProperty('--z', (-500 - i * 900) + 'px');
+      a.style.setProperty('--z', (-700 - i * 1400) + 'px');
       a.style.setProperty('--r', (left ? 90 : -90) + 'deg');
       a.innerHTML = '<span class="frame-pic"><img src="' + p.img + '" alt=""></span>' +
         '<span class="plate"><b>' + esc(p.title) + '</b><i>' + esc(p.kind.split(' · ').pop()) + '</i></span>' +
@@ -151,6 +153,31 @@
     document.querySelectorAll('.sec').forEach(function (s) { s.scrollTop = 0; });
   }
 
+  // ----- Work grows out of its wall into the detail view -----
+  function expandFrom(artEl, i) {
+    var r = artEl.querySelector('.frame-pic').getBoundingClientRect();
+    var fly = document.createElement('div');
+    fly.className = 'fly';
+    fly.style.left = r.left + 'px';
+    fly.style.top = r.top + 'px';
+    fly.style.width = r.width + 'px';
+    fly.style.height = r.height + 'px';
+    fly.innerHTML = '<img src="' + PROJECTS[i].img + '" alt="">';
+    document.body.appendChild(fly);
+    openDetail(i);
+    detImg.style.opacity = '0';
+    var t = detImg.getBoundingClientRect();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        fly.style.left = t.left + 'px';
+        fly.style.top = t.top + 'px';
+        fly.style.width = t.width + 'px';
+        fly.style.height = t.height + 'px';
+      });
+    });
+    setTimeout(function () { detImg.style.opacity = '1'; fly.remove(); }, 950);
+  }
+
   // ----- Detail view -----
   function openDetail(i) {
     detailIndex = (i + N) % N;
@@ -175,7 +202,12 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-open], [data-mode], [data-go], [data-close], [data-step]');
     if (!t) return;
-    if (t.hasAttribute('data-open')) { e.preventDefault(); openDetail(parseInt(t.getAttribute('data-open'), 10)); return; }
+    if (t.hasAttribute('data-open')) {
+      e.preventDefault();
+      var oi = parseInt(t.getAttribute('data-open'), 10);
+      if (t.classList.contains('art')) expandFrom(t, oi); else openDetail(oi);
+      return;
+    }
     if (t.hasAttribute('data-close')) { closeDetail(); return; }
     if (t.hasAttribute('data-step')) { stepDetail(parseInt(t.getAttribute('data-step'), 10)); return; }
     if (t.hasAttribute('data-go')) { go(parseInt(t.getAttribute('data-go'), 10)); return; }
@@ -213,7 +245,7 @@
     if (detailIndex >= 0) { e.preventDefault(); return; }
     if (mode === 'gallery') {
       e.preventDefault();
-      camTarget = clamp(camTarget + e.deltaY * 0.3, CAM_MIN, CAM_MAX);
+      camTarget = clamp(camTarget + e.deltaY * 0.5, CAM_MIN, CAM_MAX);
       return;
     }
     if (mode === 'portfolio') {

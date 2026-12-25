@@ -6,7 +6,7 @@
   --cyan: #4fd3ff;
   --cream: #f2ead8;
   --line: rgba(217, 180, 90, 0.2);
-  --L: 4200px;
+  --L: 12600px;
 }
 
 * { box-sizing: border-box; }
@@ -179,27 +179,27 @@ body:not([data-mode="gallery"]) #world { opacity: 0.2; }
 .wall { position: absolute; backface-visibility: hidden; }
 .wall.back {
   left: -700px; top: -450px; width: 1400px; height: 900px;
-  transform: translate3d(0, 0, -3600px);
+  transform: translate3d(0, 0, -12000px);
   background: radial-gradient(ellipse 60% 50% at 50% 45%, #1a1a1d 0%, #0c0c0e 60%, #060607 100%);
 }
 .wall.left {
   left: calc(var(--L) * -0.5); top: -450px; width: var(--L); height: 900px;
-  transform: translate3d(-700px, 0, -1500px) rotateY(90deg);
+  transform: translate3d(-700px, 0, -5700px) rotateY(90deg);
   background: linear-gradient(90deg, #08080a, #101012 60%, #050506);
 }
 .wall.right {
   left: calc(var(--L) * -0.5); top: -450px; width: var(--L); height: 900px;
-  transform: translate3d(700px, 0, -1500px) rotateY(-90deg);
+  transform: translate3d(700px, 0, -5700px) rotateY(-90deg);
   background: linear-gradient(270deg, #08080a, #101012 60%, #050506);
 }
 .wall.floor {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
-  transform: translate3d(0, 450px, -1500px) rotateX(90deg);
+  transform: translate3d(0, 450px, -5700px) rotateX(90deg);
   background: linear-gradient(to bottom, #161618 0%, #0c0c0e 60%, #070708 100%);
 }
 .wall.ceiling {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
-  transform: translate3d(0, -450px, -1500px) rotateX(-90deg);
+  transform: translate3d(0, -450px, -5700px) rotateX(-90deg);
   background: #070708;
 }
 /* Light falling down the side walls once the room is lit */
@@ -260,7 +260,7 @@ body.led-on .led { opacity: 0.92; }
 .pool {
   position: absolute;
   left: calc(50% + var(--x, 0px));
-  top: calc(3600px + var(--z));
+  top: calc(5700px + var(--z));
   width: 900px; height: 600px;
   margin: -300px 0 0 -450px;
   border-radius: 50%;
@@ -521,7 +521,7 @@ body[data-mode="portfolio"] .sec-portfolio { display: block; }
 }
 body.detail-open #detail { display: grid; }
 .det-fig { margin: 0; }
-.det-fig img { display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #0b0b0c; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.det-fig img { transition: opacity 0.5s ease; display: block; width: 100%; max-height: 72vh; object-fit: contain; background: #0b0b0c; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .det-info h3 { margin: 0.5rem 0 0.6rem; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(2rem, 4vw, 3.2rem); color: var(--cream); }
 .det-info .desc { margin-top: 0.8rem; }
 .det-info .link { margin-top: 1.8rem; }
@@ -560,3 +560,18 @@ body.detail-open #detail { display: grid; }
     transition-delay: 0s !important;
   }
 }
+
+/* Work expanding out of the wall into the detail view */
+.fly {
+  position: fixed;
+  z-index: 40;
+  overflow: hidden;
+  background: #0b0b0c;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  transition: left 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), top 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+              width 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.fly img { width: 100%; height: 100%; object-fit: contain; display: block; }
+body.detail-open #detail { animation: detailIn 0.6s ease both; }
+@keyframes detailIn { from { opacity: 0; } to { opacity: 1; } }
