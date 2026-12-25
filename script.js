@@ -1,7 +1,8 @@
 (function () {
   var TEXT = "Welcome Stranger, This is Luke Poh's personal portfolio right click to access";
   var CHAR_MS = 130;   // time per letter
-  var WORD_PAUSE_MS = 900; // pause after each word
+  var PAUSE_MS = 1400;     // pause after the first comma only
+  var CHAR_MS_FLOW = 110;  // speed for the rest, so it flows
 
   var body = document.body;
   var intro = document.getElementById('intro');
@@ -42,11 +43,12 @@
         typed.textContent = out;
         setTimeout(tick, CHAR_MS);
       } else {
+        var pauseAfter = w.charAt(w.length - 1) === ',';
         wi++;
         ci = 0;
         if (wi < words.length) out += ' ';
         typed.textContent = out;
-        setTimeout(tick, WORD_PAUSE_MS);
+        setTimeout(tick, pauseAfter ? PAUSE_MS : CHAR_MS_FLOW);
       }
     };
     setTimeout(tick, 700);
