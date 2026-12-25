@@ -496,21 +496,20 @@ function runEntrance() {
     const at = 1.4 + k * 0.4;
     tl.to(L.spot, { intensity: L.level, duration: 0.8, ease: 'power1.out' }, at);
     tl.to(L.lensMat, { opacity: 1, duration: 0.5 }, at);
+    if (k === S - 1) tl.to(contactMat, { opacity: 1, duration: 1.2 }, at + 0.5);
   });
   tl.to(ledMat, { opacity: 1, duration: 1.6, ease: 'power1.out' }, 1.9);
   tl.to(bulbLight, { intensity: 0, duration: 1.2 }, 1.4 + S * 0.4);
   tl.to(bulbMat, { emissiveIntensity: 0.25, duration: 1.2 }, 1.4 + S * 0.4);
-  tl.to(contactMat, { opacity: 0, duration: 0.01 }, 0);
 }
 
 function setFinalLights() {
   stationLights.forEach((L) => { L.spot.intensity = L.level; L.lensMat.opacity = 1; });
   ledMat.opacity = 1;
+  contactMat.opacity = 1;
   bulbMat.emissiveIntensity = 0.25;
 }
 
-// Contact plane lights with the rest, once the walk starts
-contactMat.opacity = 1;
 
 const intro = document.getElementById('intro');
 const typed = document.getElementById('typed');
