@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
-// ----- Projects: one list drives the walls, the list view and the detail view -----
+// ----- Projects: one list drives the wall, the list view and the detail view -----
 const PROJECTS = [
   { id: 'fpo', title: 'Fab Parts Ordering', kind: 'Full-stack · Aulick Industries', year: '',
     desc: 'A full-stack web app for ordering fabricated parts, built as a capstone and internship project.',
@@ -15,20 +15,26 @@ const PROJECTS = [
 ];
 const N = PROJECTS.length;
 
-// ----- Geometry of the curved gallery -----
-const R = 12;            // wall radius
-const WALL_H = 4.2;      // ceiling height
-const EYE = 1.6;         // eye height
-const CAM_R = 6.5;       // camera path radius, inside the wall
-const ARC_START = -1.4, ARC_LEN = 2.8;
+// ----- Rotunda geometry -----
+const R = 28;                 // wall radius
+const WALL_H = 9;             // ceiling height
+const CAM_Y = 2.4;            // camera height
+const CAM_R = 22.8;           // camera track radius, inside the wall (matches the start point x -18, z 14)
+const FRAME_Y = 2.6;          // centre height of the works
+const LIGHT_R = R - 3;        // ceiling track of the downlights
+const STEP = 0.36;            // about 20.6 degrees between works
+const TEXT_A = 0;             // the name and bio sit at angle 0
+const START_A = -0.9;         // camera starts here, looking obliquely along the wall
+const START_LOOK_A = 0.25;
+const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
+const CONTACT_A = STEP * (N + 1);
 
-// Stations along the arc: intro, one per project, contact
-const SPACING = Math.min(0.45, 1.6 / Math.max(1, N - 1));
-const projA = PROJECTS.map((_, i) => (i - (N - 1) / 2) * SPACING);
-const STATIONS = [-0.95, ...projA, 0.95];
-const S = STATIONS.length;
-const T_STATIONS = STATIONS.map((_, k) => k / (S - 1));
-const STATION_Y = STATIONS.map((_, k) => (k === 0 ? 2.45 : k === S - 1 ? 2.0 : EYE + 0.2));
+// Camera stations: entrance, one per work (face-on), contact
+const CAM_A = [START_A, ...WORK_A, CONTACT_A];
+const LOOK_A = [START_LOOK_A, ...WORK_A, CONTACT_A];
+const LOOK_Y = CAM_A.map((_, k) => (k === 0 || k === CAM_A.length - 1 ? 2.6 : FRAME_Y));
+const S = CAM_A.length;
+const T_STATIONS = CAM_A.map((_, k) => k / (S - 1));
 
 const body = document.body;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,45 +54,53 @@ renderer.toneMappingExposure = 0.9;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030304);
-scene.fog = new THREE.Fog(0x030304, 9, 26);
+scene.fog = new THREE.Fog(0x030304, 14, 40);
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
+scene.add(new THREE.HemisphereLight(0x222228, 0x000000, 0.12));
 
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-
-scene.add(new THREE.HemisphereLight(0x222228, 0x000000, 0.15));
-
-// Curved dark wall (inside of a half cylinder) and ceiling
+// Circular rotunda: one continuous dark matte wall, no straight walls, no back wall
 const wall = new THREE.Mesh(
-  new THREE.CylinderGeometry(R, R, WALL_H, 128, 1, true, ARC_START, ARC_LEN),
-  new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.92, side: THREE.BackSide })
+  new THREE.CylinderGeometry(R, R, WALL_H, 160, 1, true),
+  new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.85, metalness: 0, side: THREE.BackSide })
 );
 wall.position.y = WALL_H / 2;
 scene.add(wall);
 
 const ceiling = new THREE.Mesh(
-  new THREE.CircleGeometry(R, 128),
+  new THREE.CircleGeometry(R, 160),
   new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, side: THREE.DoubleSide })
 );
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = WALL_H;
 scene.add(ceiling);
 
-// Polished floor: a mirror, tinted dark, with a soft black layer on top to take the edge off the reflections
+// Cove light where the wall meets the floor, so the curve reads in perspective
+const coveCurve = new THREE.CatmullRomCurve3(
+  Array.from({ length: 240 }, (_, k) => pos((k / 240) * Math.PI * 2, R - 0.12, 0.09)), true
+);
+const cove = new THREE.Mesh(
+  new THREE.TubeGeometry(coveCurve, 480, 0.035, 8, true),
+  new THREE.MeshBasicMaterial({ color: 0x8c7a5c, toneMapped: false })
+);
+scene.add(cove);
+
+// Polished dark floor: a mirror underneath, a dark semi-transparent concrete layer over it
 const pr = renderer.getPixelRatio();
-const floor = new Reflector(new THREE.CircleGeometry(R, 128), {
+const floorReflector = new Reflector(new THREE.CircleGeometry(R, 160), {
   clipBias: 0.003,
   textureWidth: window.innerWidth * pr,
   textureHeight: window.innerHeight * pr,
-  color: 0x2a2a2e
+  color: 0xffffff
 });
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
-const floorVeil = new THREE.Mesh(
-  new THREE.CircleGeometry(R, 128),
-  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
+floorReflector.rotation.x = -Math.PI / 2;
+scene.add(floorReflector);
+const floorConcrete = new THREE.Mesh(
+  new THREE.CircleGeometry(R, 160),
+  new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.25, metalness: 0.35, transparent: true, opacity: 0.7 })
 );
-floorVeil.rotation.x = -Math.PI / 2;
-floorVeil.position.y = 0.002;
-scene.add(floorVeil);
+floorConcrete.rotation.x = -Math.PI / 2;
+floorConcrete.position.y = 0.002;
+scene.add(floorConcrete);
 
 // ----- Textures -----
 const loader = new THREE.TextureLoader();
@@ -106,41 +120,27 @@ function fallbackArt(title) {
   });
 }
 
-// ----- Works on the wall -----
+// ----- Works on the wall, each with a white museum placard beside it -----
 const pictures = [];   // raycast targets
-const frames = [];     // groups, one per project
-const stationLights = [];
+const frames = [];     // one group per work
 
 PROJECTS.forEach((p, i) => {
-  const a = projA[i];
+  const a = WORK_A[i];
   const group = new THREE.Group();
-  group.position.copy(pos(a, R - 0.05, EYE + 0.2));
-  group.lookAt(0, EYE + 0.2, 0);
+  group.position.copy(pos(a, R - 0.05, FRAME_Y));
+  group.lookAt(0, FRAME_Y, 0);
 
   const mat = new THREE.MeshStandardMaterial({ color: 0x222226, roughness: 0.6 });
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), mat);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.5), mat);
   pic.userData.index = i;
   pictures.push(pic);
 
   const border = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.42, 2.22),
+    new THREE.PlaneGeometry(4.22, 2.72),
     new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.4 })
   );
   border.position.z = -0.02;
-
-  const plateTex = canvasTexture(1024, 96, (g, w, h) => {
-    g.fillStyle = '#d8d2c6'; g.font = '500 40px Arial, sans-serif'; g.textBaseline = 'middle';
-    g.fillText(p.title.toUpperCase(), 8, h / 2);
-    g.fillStyle = '#8a867c'; g.font = '400 30px Arial, sans-serif'; g.textAlign = 'right';
-    g.fillText(p.kind.toUpperCase(), w - 8, h / 2);
-  });
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.2, 0.3),
-    new THREE.MeshBasicMaterial({ map: plateTex, transparent: true, toneMapped: false })
-  );
-  plate.position.set(0, -1.32, 0);
-
-  group.add(border, pic, plate);
+  group.add(border, pic);
   scene.add(group);
   frames.push(group);
 
@@ -150,95 +150,120 @@ PROJECTS.forEach((p, i) => {
     undefined,
     () => { mat.map = fallbackArt(p.title); mat.color.set(0xffffff); mat.needsUpdate = true; }
   );
+
+  // White museum placard, a short step along the wall from the work
+  const placardTex = canvasTexture(600, 400, (g, w, h) => {
+    g.fillStyle = '#f3f1ec'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#111111'; g.font = '500 44px Arial, sans-serif'; g.textBaseline = 'top';
+    g.fillText(p.title, 40, 50);
+    g.fillStyle = '#555555'; g.font = '400 28px Arial, sans-serif';
+    g.fillText(p.kind + (p.year ? ' · ' + p.year : ''), 40, 130);
+    g.fillStyle = '#888888'; g.font = '400 24px Arial, sans-serif';
+    g.fillText('Work ' + pad(i + 1) + ' of ' + pad(N), 40, 330);
+  });
+  const placard = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.0),
+    new THREE.MeshBasicMaterial({ map: placardTex, toneMapped: false })
+  );
+  placard.position.copy(pos(a + 2.8 / R, R - 0.05, 1.5));
+  placard.lookAt(0, 1.5, 0);
+  placard.userData.index = i;
+  pictures.push(placard);
+  scene.add(placard);
 });
 
-// ----- Intro: the name on the wall -----
-const ledTex = canvasTexture(2048, 640, (g, w, h) => {
+// ----- Entrance text on the wall at angle 0: name and two-line bio -----
+const ledTex = canvasTexture(2048, 1024, (g, w, h) => {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#fff0d6';
-  g.font = '300 230px "Helvetica Neue", Arial, sans-serif';
+  g.font = '300 250px "Helvetica Neue", Arial, sans-serif';
   g.shadowColor = 'rgba(255, 205, 140, 0.6)'; g.shadowBlur = 28;
-  g.fillText('LUKE POH', w / 2, h * 0.42);
+  g.fillText('LUKE POH', w / 2, h * 0.36);
   g.shadowBlur = 0;
-  g.fillStyle = '#c9a45c';
-  g.font = '400 56px Arial, sans-serif';
-  g.fillText('PERSONAL PORTFOLIO', w / 2, h * 0.8);
+  g.fillStyle = '#d9d2c4';
+  g.font = '400 60px Arial, sans-serif';
+  g.fillText('Computer science student at the University of Nebraska–Lincoln', w / 2, h * 0.7);
+  g.fillText('Software engineering intern building full-stack web applications', w / 2, h * 0.83);
 });
 const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-const led = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), ledMat);
-led.position.copy(pos(STATIONS[0], R - 0.06, STATION_Y[0]));
-led.lookAt(0, STATION_Y[0], 0);
+const led = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), ledMat);
+led.position.copy(pos(TEXT_A, R - 0.06, 3.6));
+led.lookAt(0, 3.6, 0);
 scene.add(led);
 
-// ----- Contact at the far end -----
-const contactTex = canvasTexture(2048, 640, (g, w, h) => {
+// ----- Contact at the far end of the curve -----
+const contactTex = canvasTexture(2048, 1024, (g, w, h) => {
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#eee8dc'; g.font = '400 200px Georgia, serif';
+  g.fillStyle = '#eee8dc'; g.font = '400 220px Georgia, serif';
   g.fillText("Let's talk", w / 2, h * 0.42);
-  g.fillStyle = '#c9a45c'; g.font = '400 56px Arial, sans-serif';
+  g.fillStyle = '#c9a45c'; g.font = '400 60px Arial, sans-serif';
   g.fillText('TAP TO WRITE', w / 2, h * 0.8);
 });
 const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-const contactPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), contactMat);
-contactPlane.position.copy(pos(STATIONS[S - 1], R - 0.06, STATION_Y[S - 1]));
-contactPlane.lookAt(0, STATION_Y[S - 1], 0);
+const contactPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), contactMat);
+contactPlane.position.copy(pos(CONTACT_A, R - 0.06, 2.6));
+contactPlane.lookAt(0, 2.6, 0);
 contactPlane.userData.action = 'contact';
 pictures.push(contactPlane);
 scene.add(contactPlane);
 
-// ----- Recessed downlight above every station -----
-function addStationLight(k, a, aimY) {
-  const sr = R - 2.8;
-  const spot = new THREE.SpotLight(0xffe9cf, 0, 18, 0.42, 0.8, 1.6);
-  spot.position.copy(pos(a, sr, WALL_H - 0.06));
+// ----- Recessed downlights: one per wall lit, aimed at the wall above each work -----
+const WALL_SPOTS = [
+  { a: TEXT_A, y: 3.6 },
+  ...WORK_A.map((a) => ({ a, y: FRAME_Y + 1.6 })),
+  { a: CONTACT_A, y: 3.6 }
+];
+const wallLights = WALL_SPOTS.map((s) => {
+  const spot = new THREE.SpotLight(0xffe9cf, 0, 26, 0.38, 0.9, 1.2);
+  spot.position.copy(pos(s.a, LIGHT_R, WALL_H - 0.08));
   const target = new THREE.Object3D();
-  target.position.copy(pos(a, R - 0.1, aimY));
+  target.position.copy(pos(s.a, R - 0.1, s.y));
   scene.add(target);
   spot.target = target;
   scene.add(spot);
 
   const can = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.14, 0.08, 20),
+    new THREE.CylinderGeometry(0.16, 0.16, 0.08, 20),
     new THREE.MeshStandardMaterial({ color: 0x0d0c0b, roughness: 0.6 })
   );
-  can.position.copy(pos(a, sr, WALL_H - 0.04));
+  can.position.copy(pos(s.a, LIGHT_R, WALL_H - 0.04));
   const lensMat = new THREE.MeshBasicMaterial({ color: 0xfff0dc, transparent: true, opacity: 0, toneMapped: false });
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.12, 20), lensMat);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 20), lensMat);
   lens.rotation.x = Math.PI / 2;
-  lens.position.copy(pos(a, sr, WALL_H - 0.085));
+  lens.position.copy(pos(s.a, LIGHT_R, WALL_H - 0.085));
   scene.add(can, lens);
-
-  stationLights[k] = { spot, lensMat, level: 14 };
-}
-STATIONS.forEach((a, k) => addStationLight(k, a, STATION_Y[k]));
+  return { spot, lensMat, level: 24 };
+});
 
 // ----- Hanging warm bulb at the entrance -----
+const bulbPos = pos(-0.6, 14, 3.6);
 const bulbGroup = new THREE.Group();
-const bulbPos = pos(STATIONS[0], 8.6, 0);
 bulbGroup.position.copy(bulbPos);
 const cord = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.01, 0.01, WALL_H - 3.0, 6),
+  new THREE.CylinderGeometry(0.02, 0.02, WALL_H - 3.6, 6),
   new THREE.MeshStandardMaterial({ color: 0x111111 })
 );
-cord.position.y = 3.0 + (WALL_H - 3.0) / 2;
+cord.position.y = (WALL_H - 3.6) / 2;
 const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa64d, emissiveIntensity: 0 });
-const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), bulbMat);
-bulbMesh.position.y = 3.0;
+const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), bulbMat);
+bulbMesh.position.y = 0;
 bulbGroup.add(cord, bulbMesh);
+bulbGroup.position.y = 3.6;
 scene.add(bulbGroup);
-const bulbLight = new THREE.PointLight(0xffb366, 0, 7, 2);
-bulbLight.position.copy(bulbPos).setY(3.0);
+const bulbLight = new THREE.PointLight(0xffb366, 0, 18, 2);
+bulbLight.position.copy(bulbPos);
 scene.add(bulbLight);
 
 // ----- Camera: two splines, one for position and one for the look target -----
-const camCurve = new THREE.CatmullRomCurve3(STATIONS.map((a) => pos(a, CAM_R, EYE)), false, 'centripetal');
-const lookCurve = new THREE.CatmullRomCurve3(STATIONS.map((a, k) => pos(a, R, STATION_Y[k])), false, 'centripetal');
+const camCurve = new THREE.CatmullRomCurve3(CAM_A.map((a) => pos(a, CAM_R, CAM_Y)), false, 'centripetal');
+const lookCurve = new THREE.CatmullRomCurve3(LOOK_A.map((a, k) => pos(a, R, LOOK_Y[k])), false, 'centripetal');
 
 let progressTarget = 0;   // set by ScrollTrigger
 let smooth = 0;           // eased progress
 let started = false;
 let zoomActive = false;
 let openedFrom = null;
+let detailIndex = -1;
 const zoomObj = { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0 };
 const tmpPos = new THREE.Vector3();
 const tmpLook = new THREE.Vector3();
@@ -279,22 +304,32 @@ ScrollTrigger.create({
 if (lenis) lenis.on('scroll', ScrollTrigger.update);
 
 const counterEl = document.getElementById('cur');
-document.getElementById('total').textContent = pad(S);
+function stationLabel(idx) {
+  if (idx === 0) return 'ENTRANCE';
+  if (idx === S - 1) return 'CONTACT';
+  return pad(idx) + ' / ' + pad(N) + ' · ' + PROJECTS[idx - 1].title.toUpperCase();
+}
 
 gsap.ticker.add((time) => {
   if (lenis) lenis.raf(time * 1000);
   smooth += (progressTarget - smooth) * 0.1;
   applyCamera();
   const idx = clamp(Math.round(smooth * (S - 1)), 0, S - 1);
-  counterEl.textContent = pad(idx + 1);
+  const label = stationLabel(idx);
+  if (counterEl.textContent !== label) counterEl.textContent = label;
   renderer.render(scene, camera);
 });
 gsap.ticker.lagSmoothing(0);
 
+function goTo(k) {
+  const y = track.offsetTop + T_STATIONS[k] * (track.offsetHeight - window.innerHeight);
+  if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+  else window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
 // ----- Zoom into a work, and back to the track -----
 function zoomTo(i) {
-  const g = frames[i];
-  const p = g.position.clone();
+  const p = frames[i].position.clone();
   const inward = new THREE.Vector3(-p.x, 0, -p.z).normalize();
   const cp = p.clone().addScaledVector(inward, 2.6);
   cp.y = p.y;
@@ -320,10 +355,8 @@ function returnToTrack(done) {
 }
 
 // ----- Overlays: detail, list view, contact -----
-const detailEl = document.getElementById('detail');
 const detImg = document.getElementById('det-img');
 const workList = document.getElementById('work-list');
-let detailIndex = -1;
 
 workList.innerHTML = PROJECTS.map((p, i) =>
   '<li><button type="button" data-open="' + i + '"><span class="n">' + pad(i + 1) + '</span>' +
@@ -352,13 +385,10 @@ function closeDetail() {
   if (detailIndex < 0) return;
   const from = openedFrom;
   detailIndex = -1;
-  body.classList.remove('detail-open');
-  if (from === 'gallery') {
-    returnToTrack();
-  } else if (from === 'list') {
-    body.classList.add('list-on');
-  }
   openedFrom = null;
+  body.classList.remove('detail-open');
+  if (from === 'gallery') returnToTrack();
+  else if (from === 'list') body.classList.add('list-on');
 }
 
 function openList() {
@@ -369,8 +399,8 @@ function openContact() {
   body.classList.add('contact-on');
   if (lenis) lenis.stop();
 }
-function backToGallery() {
-  if (detailIndex >= 0) { body.classList.remove('detail-open'); detailIndex = -1; }
+function closeAllOverlays() {
+  if (detailIndex >= 0) { body.classList.remove('detail-open'); detailIndex = -1; openedFrom = null; }
   body.classList.remove('list-on', 'contact-on');
   if (!zoomActive && lenis) lenis.start();
 }
@@ -389,31 +419,32 @@ document.addEventListener('click', (e) => {
     return;
   }
   const act = e.target.closest('[data-action]');
-  if (act) {
-    e.preventDefault();
-    const a = act.getAttribute('data-action');
-    if (a === 'close') closeDetail();
-    else if (a === 'list') openList();
-    else if (a === 'contact') openContact();
-    else if (a === 'gallery') { closeDetail(); backToGallery(); }
-  }
+  if (!act) return;
+  e.preventDefault();
+  const a = act.getAttribute('data-action');
+  if (a === 'close') closeDetail();
+  else if (a === 'list' || a === 'work') openList();
+  else if (a === 'contact') openContact();
+  else if (a === 'portfolio') { closeAllOverlays(); goTo(1); }
+  else if (a === 'gallery') closeAllOverlays();
 });
 
-// Click a work in the room to zoom into it
+// Click a work in the rotunda to zoom into it
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-canvas.addEventListener('pointermove', (e) => {
-  if (!started || zoomActive || detailIndex >= 0) return;
+function pointerToNdc(e) {
   const rect = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
+}
+canvas.addEventListener('pointermove', (e) => {
+  if (!started || zoomActive || detailIndex >= 0) return;
+  pointerToNdc(e);
   canvas.style.cursor = ray.intersectObjects(pictures, false).length ? 'pointer' : 'default';
 });
 canvas.addEventListener('click', (e) => {
   if (!started || zoomActive || detailIndex >= 0 || body.classList.contains('list-on') || body.classList.contains('contact-on')) return;
-  const rect = canvas.getBoundingClientRect();
-  ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
+  pointerToNdc(e);
   const hit = ray.intersectObjects(pictures, false)[0];
   if (!hit) return;
   if (hit.object.userData.action === 'contact') openContact();
@@ -423,7 +454,7 @@ canvas.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (detailIndex >= 0) closeDetail();
-  else backToGallery();
+  else closeAllOverlays();
 });
 
 window.addEventListener('resize', () => {
@@ -432,7 +463,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-// ----- Hyperspace jump (2D canvas, as before) -----
+// ----- Hyperspace jump (2D canvas) -----
 const warpCanvas = document.getElementById('warp');
 const flash = document.getElementById('flash');
 function warp(duration, done) {
@@ -479,7 +510,7 @@ function warp(duration, done) {
   requestAnimationFrame(frame);
 }
 
-// ----- Entrance: bulb flickers, downlights come on one by one, the name lights up -----
+// ----- Entrance: bulb flickers, then the downlights come on one by one -----
 function finishEntrance() {
   started = true;
   body.classList.add('open');
@@ -489,28 +520,29 @@ function finishEntrance() {
 function runEntrance() {
   const tl = gsap.timeline({ onComplete: finishEntrance });
   [0, 0.9, 0.1, 0.85, 0.2, 0.95, 0.35, 1].forEach((v, i) => {
-    tl.to(bulbLight, { intensity: v * 1.6, duration: 0.09 }, i * 0.09);
+    tl.to(bulbLight, { intensity: v * 4, duration: 0.09 }, i * 0.09);
   });
   tl.to(bulbMat, { emissiveIntensity: 1.2, duration: 0.3 }, 0.8);
-  stationLights.forEach((L, k) => {
+  wallLights.forEach((L, k) => {
     const at = 1.4 + k * 0.4;
     tl.to(L.spot, { intensity: L.level, duration: 0.8, ease: 'power1.out' }, at);
     tl.to(L.lensMat, { opacity: 1, duration: 0.5 }, at);
-    if (k === S - 1) tl.to(contactMat, { opacity: 1, duration: 1.2 }, at + 0.5);
+    if (k === 0) tl.to(ledMat, { opacity: 1, duration: 1.6, ease: 'power1.out' }, at + 0.5);
+    if (k === wallLights.length - 1) tl.to(contactMat, { opacity: 1, duration: 1.2 }, at + 0.5);
   });
-  tl.to(ledMat, { opacity: 1, duration: 1.6, ease: 'power1.out' }, 1.9);
-  tl.to(bulbLight, { intensity: 0, duration: 1.2 }, 1.4 + S * 0.4);
-  tl.to(bulbMat, { emissiveIntensity: 0.25, duration: 1.2 }, 1.4 + S * 0.4);
+  const end = 1.4 + wallLights.length * 0.4;
+  tl.to(bulbLight, { intensity: 0, duration: 1.2 }, end);
+  tl.to(bulbMat, { emissiveIntensity: 0.25, duration: 1.2 }, end);
 }
 
 function setFinalLights() {
-  stationLights.forEach((L) => { L.spot.intensity = L.level; L.lensMat.opacity = 1; });
+  wallLights.forEach((L) => { L.spot.intensity = L.level; L.lensMat.opacity = 1; });
   ledMat.opacity = 1;
   contactMat.opacity = 1;
   bulbMat.emissiveIntensity = 0.25;
 }
 
-
+// ----- Welcome typewriter, then the entrance -----
 const intro = document.getElementById('intro');
 const typed = document.getElementById('typed');
 const TEXT = "Welcome Visitor, This is Luke Poh's personal portfolio";
@@ -568,6 +600,3 @@ intro.addEventListener('click', onActivate);
 intro.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate(); }
 });
-
-// Before entering, the room is dark: spots and the name start off
-stationLights.forEach((L) => { L.spot.intensity = 0; });
