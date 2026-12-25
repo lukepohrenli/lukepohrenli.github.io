@@ -316,7 +316,7 @@ body.room-on #world { opacity: 1; visibility: visible; }
 }
 .fixture.on .bulb {
   opacity: 1;
-  box-shadow: 0 0 50px 18px rgba(255, 190, 100, 0.5), 0 0 170px 70px rgba(255, 170, 80, 0.16);
+  box-shadow: 0 0 18px 4px rgba(255, 190, 110, 0.35), 0 0 60px 16px rgba(255, 170, 80, 0.08);
 }
 /* The first bulb flickers before it settles on */
 .fixture.first.flicker .bulb { animation: flicker 1.7s linear forwards; }
@@ -343,7 +343,7 @@ body.room-on #world { opacity: 1; visibility: visible; }
   height: 600px;
   margin: -300px 0 0 -450px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(255, 190, 110, 0.20), transparent 65%);
+  background: radial-gradient(ellipse at center, rgba(255, 226, 180, 0.10), transparent 68%);
   opacity: 0;
   transition: opacity 1.6s ease;
 }
@@ -364,7 +364,7 @@ body.room-on #world { opacity: 1; visibility: visible; }
   inset: 36%;
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0%, var(--cyan) 42%, transparent 72%);
-  box-shadow: 0 0 90px rgba(79, 211, 255, 0.75);
+  box-shadow: 0 0 40px rgba(79, 211, 255, 0.3);
 }
 .hub .ring {
   position: absolute;
@@ -372,7 +372,7 @@ body.room-on #world { opacity: 1; visibility: visible; }
   border-radius: 50%;
   border: 1px solid rgba(79, 211, 255, 0.5);
 }
-.hub .r2 { inset: -35%; border-color: rgba(79, 211, 255, 0.25); }
+.hub .r2 { inset: -35%; border-color: rgba(79, 211, 255, 0.12); }
 body.room-lit .hub { opacity: 1; }
 
 .end-panel {
@@ -403,90 +403,74 @@ body.room-lit .hub { opacity: 1; }
   background: #15120e;
   box-shadow: 0 0 0 1px #2a2620;
 }
-.fixture.down .beam {
-  position: absolute;
-  left: -150px;
-  top: 6px;
-  width: 300px;
-  height: 880px;
-  background: linear-gradient(to bottom, rgba(255, 226, 170, 0.30), rgba(255, 226, 170, 0.06) 75%, rgba(255, 226, 170, 0));
-  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
-  opacity: 0;
-  transition: opacity 1.2s ease;
-  pointer-events: none;
-}
-.fixture.down.on .beam { opacity: 1; }
-.fixture.down.on .can { box-shadow: 0 0 18px 6px rgba(255, 220, 160, 0.6); }
 
-/* Projects stand on plinths in the room */
-.plinth {
-  position: absolute;
-  left: -170px;
-  top: 170px;
-  width: 340px;
-  height: 280px;
-  background: linear-gradient(to bottom, #17150f, #070707 70%);
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  transform: translate3d(var(--x), 0, var(--z));
-  backface-visibility: hidden;
-}
-.plinth::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 14px;
-  background: rgba(255, 200, 120, 0.55);
-  box-shadow: 0 0 36px 10px rgba(255, 190, 110, 0.35);
-}
+.fixture.down.on .can { box-shadow: 0 0 6px 2px rgba(255, 230, 190, 0.35); }
 
-.painting {
+/* Frosted glass panels mounted on the side walls */
+.glass {
   position: absolute;
-  left: -190px;
-  top: -160px;
-  width: 380px;
-  height: 300px;
-  padding: 1.8rem;
+  left: -200px;
+  top: -170px;
+  width: 400px;
+  height: 340px;
+  padding: 2rem;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  background: rgba(5, 6, 8, 0.92);
-  border: 1px solid rgba(217, 180, 90, 0.35);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: var(--fg);
   text-decoration: none;
   pointer-events: auto;
-  transform: translate3d(var(--x, 0px), 0, var(--z));
-  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+  backface-visibility: hidden;
+  transition: border-color 0.6s ease;
 }
-.painting.dashed { border-style: dashed; }
-.painting:hover,
-.painting:focus-visible {
-  border-color: var(--gold);
-  box-shadow: 0 0 60px rgba(217, 180, 90, 0.25);
+.glass.l { transform: translate3d(-684px, 0, var(--z)) rotateY(90deg); }
+.glass.r { transform: translate3d(684px, 0, var(--z)) rotateY(-90deg); }
+.glass.dashed { border-style: dashed; }
+.glass:hover,
+.glass:focus-visible {
+  border-color: rgba(217, 180, 90, 0.7);
   outline: none;
 }
-.painting h2 {
+.glass h2 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
-  font-size: 1.9rem;
+  font-size: 1.8rem;
   color: var(--cream);
 }
-.painting p { margin: 0; color: var(--mut); font-size: 0.95rem; }
-.painting .kind {
+.glass p { margin: 0; color: #b9b4a8; font-size: 0.95rem; }
+.glass .kind {
   font-size: 0.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--gold);
 }
-.painting .view {
+.glass .view {
   margin-top: auto;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--gold);
 }
+
+/* Soft light from the downlights washing down the side walls */
+.wall.left::after,
+.wall.right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 70% at 50% 30%, rgba(255, 232, 196, 0.13), transparent 70%) 0 0 / 760px 100% repeat-x;
+  opacity: 0;
+  transition: opacity 3s ease;
+  pointer-events: none;
+}
+body.room-lit .wall.left::after,
+body.room-lit .wall.right::after { opacity: 1; }
 
 .link {
   color: var(--fg);
@@ -559,10 +543,9 @@ body.open #site { opacity: 1; }
 @keyframes drift { 50% { transform: translate(-50%, 6px); } }
 
 @media (max-width: 760px) {
-  .painting { width: 280px; height: 280px; left: -140px; top: -140px; padding: 1.4rem; }
-  .plinth { width: 300px; left: -150px; }
+  .glass { width: 300px; height: 300px; left: -150px; top: -150px; padding: 1.4rem; }
   .end-panel { width: 340px; }
-  .painting h2 { font-size: 1.5rem; }
+  .glass h2 { font-size: 1.5rem; }
   .tb-desc { display: none; }
   .logo { height: 40px; }
 }

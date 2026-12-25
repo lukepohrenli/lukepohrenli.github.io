@@ -27,7 +27,7 @@
   var year = document.getElementById('year');
   var ring = document.getElementById('cursor-ring');
   var label = document.getElementById('cursor-label');
-  var paintings = document.querySelectorAll('.painting');
+  var paintings = document.querySelectorAll('.glass');
   var bulb = document.querySelector('.fixture.first');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -40,35 +40,6 @@
   var cam0 = document.getElementById('cam');
 
   if (year) year.textContent = new Date().getFullYear();
-
-  // A plinth under each project
-  for (var pi = 0; pi < document.querySelectorAll('.painting').length; pi++) {
-    var pe = document.querySelectorAll('.painting')[pi];
-    var plinth = document.createElement('span');
-    plinth.className = 'plinth';
-    plinth.style.setProperty('--x', pe.style.getPropertyValue('--x') || '0px');
-    plinth.style.setProperty('--z', pe.style.getPropertyValue('--z'));
-    cam0.appendChild(plinth);
-  }
-  if (finePointer) document.documentElement.classList.add('has-cursor');
-
-  // Build downlights and their floor pools
-  DOWNLIGHTS.forEach(function (d) {
-    var f = document.createElement('div');
-    f.className = 'fixture down';
-    f.style.setProperty('--x', d.x + 'px');
-    f.style.setProperty('--z', d.z + 'px');
-    f.innerHTML = '<span class="can"></span><span class="beam"></span>';
-    cam.appendChild(f);
-    downs.push(f);
-
-    var p = document.createElement('span');
-    p.className = 'pool down';
-    p.style.setProperty('--x', d.x + 'px');
-    p.style.setProperty('--z', d.z + 'px');
-    floor.appendChild(p);
-    pools.push(p);
-  });
 
   var hubPool = document.createElement('span');
   hubPool.className = 'pool hub-pool';
