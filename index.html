@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luke Poh | Personal Portfolio</title>
+  <meta name="description" content="Luke Poh's personal portfolio of projects.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Entrance: typed welcome. Right-click (or tap the button) to enter -->
+  <div id="intro">
+    <p id="typed" class="typed" aria-live="polite"></p>
+    <button id="enter" class="enter-btn" type="button">Tap to enter</button>
+  </div>
+
+  <!-- Lobby: scroll to walk the room -->
+  <main id="site" class="lobby" aria-hidden="true">
+
+    <header class="hero">
+      <p class="eyebrow">Personal portfolio</p>
+      <h1>Luke Poh</h1>
+      <p class="lede">Selected projects, full-stack work and the tools behind them.</p>
+      <p class="cue">Scroll to walk the room <span aria-hidden="true">↓</span></p>
+    </header>
+
+    <section class="exhibit" aria-label="Project one">
+      <div class="panel">
+        <p class="kind">Full-stack · Aulick Industries</p>
+        <h2>Fab Parts Ordering</h2>
+        <p>A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
+        <!-- Replace # with the project's link -->
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="exhibit" aria-label="Project two">
+      <div class="panel">
+        <p class="kind">Full-stack · Client work</p>
+        <h2>ClearDollar</h2>
+        <p>A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
+        <!-- Replace # with the project's link -->
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="exhibit" aria-label="Project three">
+      <div class="panel dashed">
+        <p class="kind">Next project</p>
+        <h2>Coming soon</h2>
+        <p>The next piece goes here.</p>
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <section class="contact" aria-label="Contact">
+      <p class="eyebrow">Get in touch</p>
+      <!-- Replace with your email address -->
+      <a class="link big" href="mailto:you@example.com">you@example.com</a>
+      <p class="foot">&copy; <span id="year"></span> Luke Poh</p>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

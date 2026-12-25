@@ -1,0 +1,220 @@
+:root {
+  --bg: #050608;
+  --fg: #e9e6df;
+  --mut: #8e8a80;
+  --gold: #d9b45a;
+  --cream: #f2ead8;
+  --line: rgba(217, 180, 90, 0.18);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+
+/* ---------- Entrance ---------- */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 2rem;
+  text-align: center;
+  background: #000;
+  transition: opacity 2.2s ease, visibility 2.2s;
+}
+#intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.typed {
+  margin: 0;
+  max-width: 20ch;
+  min-height: 4.2em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.7rem, 4.2vw, 3.2rem);
+  line-height: 1.35;
+  color: var(--cream);
+}
+.typed::after {
+  content: "";
+  display: inline-block;
+  width: 0.08em;
+  height: 1em;
+  margin-left: 0.08em;
+  vertical-align: -0.1em;
+  background: var(--gold);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.enter-btn {
+  margin-top: 2.5rem;
+  padding: 0.85rem 1.7rem;
+  background: none;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s ease, background 0.3s ease, color 0.3s ease;
+}
+.enter-btn.show { opacity: 1; visibility: visible; }
+.enter-btn:hover { background: var(--gold); color: #000; }
+.enter-btn:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+/* ---------- Lobby ---------- */
+.lobby {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+  opacity: 0;
+  transition: opacity 2.4s ease 0.6s;
+}
+body.open .lobby { opacity: 1; }
+
+/* Gallery floor grid and a soft ceiling beam */
+.lobby::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% -5%, rgba(255, 236, 190, 0.10), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 90px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 90px);
+}
+
+.hero {
+  min-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.hero h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(3rem, 9vw, 7rem);
+  line-height: 1;
+  color: var(--cream);
+}
+.lede { margin: 0; max-width: 34rem; color: var(--mut); font-size: 1.1rem; }
+.cue {
+  margin: 3rem 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--mut);
+  animation: drift 2.6s ease-in-out infinite;
+}
+@keyframes drift { 50% { transform: translateY(6px); } }
+
+/* Each project is an exhibit that lights up as you reach it */
+.exhibit {
+  position: relative;
+  min-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.exhibit::before {
+  content: "";
+  position: absolute;
+  inset: -8% 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 55% 60% at 50% 40%, rgba(255, 236, 190, 0.16), transparent 70%);
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+.exhibit.lit::before { opacity: 1; }
+
+.panel {
+  width: 100%;
+  max-width: 820px;
+  padding: clamp(2rem, 5vw, 4rem);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  opacity: 0.3;
+  transform: translateY(24px);
+  transition: opacity 1.6s ease, transform 1.6s ease, box-shadow 1.6s ease, border-color 1.6s ease;
+}
+.exhibit.lit .panel {
+  opacity: 1;
+  transform: none;
+  border-color: rgba(217, 180, 90, 0.45);
+  box-shadow: 0 0 90px rgba(217, 180, 90, 0.10);
+}
+.panel.dashed { border-style: dashed; }
+.panel h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  color: var(--cream);
+}
+.panel p { margin: 0; color: var(--mut); font-size: 1.05rem; }
+.kind {
+  font-size: 0.75rem !important;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold) !important;
+}
+.panel .link { margin-top: 1rem; }
+
+.link {
+  align-self: flex-start;
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--gold);
+  padding-bottom: 0.15rem;
+  transition: color 0.2s ease;
+}
+.link:hover { color: var(--gold); }
+.link:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+
+.contact {
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  text-align: center;
+}
+.contact .big { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.3rem, 3vw, 2rem); }
+.foot { margin: 3rem 0 0; color: var(--mut); font-size: 0.85rem; }
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
