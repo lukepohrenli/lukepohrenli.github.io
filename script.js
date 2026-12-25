@@ -56,13 +56,28 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030304);
 scene.fog = new THREE.Fog(0x030304, 14, 40);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
-scene.add(new THREE.HemisphereLight(0xd8dee9, 0x1a1c20, 0.65));
+scene.add(new THREE.HemisphereLight(0xd8dee9, 0x1a1c20, 0.9));
 scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+// Subtle concrete grain for the wall, used as a bump map
+const grainCanvas = document.createElement('canvas');
+grainCanvas.width = 256; grainCanvas.height = 256;
+const grainCtx = grainCanvas.getContext('2d');
+const grainData = grainCtx.createImageData(256, 256);
+for (let p = 0; p < grainData.data.length; p += 4) {
+  const v = 120 + Math.random() * 70;
+  grainData.data[p] = v; grainData.data[p + 1] = v; grainData.data[p + 2] = v; grainData.data[p + 3] = 255;
+}
+grainCtx.putImageData(grainData, 0, 0);
+const grainTex = new THREE.CanvasTexture(grainCanvas);
+grainTex.wrapS = THREE.RepeatWrapping;
+grainTex.wrapT = THREE.RepeatWrapping;
+grainTex.repeat.set(14, 2);
 
 // Circular rotunda: one continuous dark matte wall, no straight walls, no back wall
 const wall = new THREE.Mesh(
   new THREE.CylinderGeometry(R, R, WALL_H, 160, 1, true),
-  new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.85, metalness: 0.05, side: THREE.BackSide })
+  new THREE.MeshStandardMaterial({ color: 0x2a2d32, roughness: 0.85, metalness: 0.05, bumpMap: grainTex, bumpScale: 0.02, side: THREE.BackSide })
 );
 wall.position.y = WALL_H / 2;
 scene.add(wall);
@@ -192,8 +207,8 @@ const ledTex = canvasTexture(2048, 1024, (g, w, h) => {
   g.shadowBlur = 0;
   g.fillStyle = '#d9d2c4';
   g.font = '400 44px Arial, sans-serif';
-  g.fillText('Computer science student at the University of Nebraska–Lincoln', w / 2, h * 0.7);
-  g.fillText('Software engineering intern building full-stack web applications', w / 2, h * 0.83);
+  g.fillText('Cybersecurity Engineering & Architectural Lighting', w / 2, h * 0.7);
+  g.fillText('Building interactive systems, hardware security, and digital experiences.', w / 2, h * 0.83);
 });
 const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const led = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), ledMat);
@@ -267,6 +282,115 @@ scene.add(bulbGroup);
 const bulbLight = new THREE.PointLight(0xffb366, 0, 18, 2);
 bulbLight.position.copy(bulbPos);
 scene.add(bulbLight);
+
+// Ceiling beams radiating from the centre
+for (let k = 0; k < 12; k++) {
+  const th = (k / 12) * Math.PI * 2;
+  const beam = new THREE.Mesh(
+    new THREE.BoxGeometry(0.45, 0.5, R - 1),
+    new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.8 })
+  );
+  beam.position.copy(pos(th, R / 2, WALL_H - 0.3));
+  beam.rotation.y = th;
+  scene.add(beam);
+}
+
+// Centrepiece pedestals in the open floor, well away from the camera's path
+const exhibitMetal = new THREE.MeshStandardMaterial({ color: 0x3a3d44, roughness: 0.35, metalness: 0.9 });
+const plinthMat = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.5, metalness: 0.2 });
+const underGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe2b8, toneMapped: false });
+
+function pedestal(x, z, w, d, h) {
+  const g = new THREE.Group();
+  const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plinthMat);
+  block.position.y = h / 2;
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.3, d + 0.3), underGlowMat);
+  under.rotation.x = -Math.PI / 2;
+  under.position.y = 0.01;
+  g.add(block, under);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return h;
+}
+
+function overheadSpot(x, z, topY) {
+  const spot = new THREE.SpotLight(0xffe9cf, 30, 20, 0.45, 0.7, 1.2);
+  spot.position.set(x, WALL_H - 0.6, z);
+  const target = new THREE.Object3D();
+  target.position.set(x, topY, z);
+  scene.add(target);
+  spot.target = target;
+  scene.add(spot);
+}
+
+// 1. Low-profile concept car
+const CAR_X = -4.2, CAR_Z = -1.0;
+const carTop = pedestal(CAR_X, CAR_Z, 4.6, 2.6, 0.5);
+const carProfile = [[-1.7, 0.25], [1.75, 0.25], [1.82, 0.36], [1.2, 0.44], [0.45, 0.8], [-0.55, 0.82], [-1.2, 0.5], [-1.7, 0.45]]
+  .map(([x, y]) => new THREE.Vector2(x, y));
+const carGeo = new THREE.ExtrudeGeometry(new THREE.Shape(carProfile), {
+  depth: 1.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, steps: 1
+});
+carGeo.translate(0, 0, -0.6);
+const car = new THREE.Group();
+const carBody = new THREE.Mesh(carGeo, new THREE.MeshStandardMaterial({ color: 0x0f1012, roughness: 0.35, metalness: 0.6 }));
+const carEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(carGeo, 25),
+  new THREE.LineBasicMaterial({ color: 0xc9a45c, transparent: true, opacity: 0.6 })
+);
+car.add(carBody, carEdges);
+const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.25, 24);
+const wheelMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.8 });
+[[-1.1, 0.62], [-1.1, -0.62], [1.1, 0.62], [1.1, -0.62]].forEach(([x, z]) => {
+  const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+  wheel.rotation.x = Math.PI / 2;
+  wheel.position.set(x, 0.3, z);
+  car.add(wheel);
+});
+car.position.set(CAR_X, carTop, CAR_Z);
+car.rotation.y = 0.6;
+scene.add(car);
+overheadSpot(CAR_X, CAR_Z, carTop + 0.6);
+
+// 2. Exoskeleton frame in a tall glass case
+const CASE_X = 4.0, CASE_Z = 1.2;
+const caseTop = pedestal(CASE_X, CASE_Z, 1.8, 1.8, 0.35);
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.6 });
+const glass = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.4, 1.5), glassMat);
+glass.position.set(CASE_X, caseTop + 1.7, CASE_Z);
+scene.add(glass);
+const postGeo = new THREE.CylinderGeometry(0.025, 0.025, 3.4, 8);
+[[-0.75, -0.75], [-0.75, 0.75], [0.75, -0.75], [0.75, 0.75]].forEach(([dx, dz]) => {
+  const post = new THREE.Mesh(postGeo, exhibitMetal);
+  post.position.set(CASE_X + dx, caseTop + 1.7, CASE_Z + dz);
+  scene.add(post);
+});
+const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 1.6), exhibitMetal);
+cap.position.set(CASE_X, caseTop + 3.43, CASE_Z);
+scene.add(cap);
+
+const frame = new THREE.Group();
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.3), exhibitMetal);
+torso.position.y = 1.9;
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), exhibitMetal);
+head.position.y = 2.6;
+const visor = new THREE.Mesh(
+  new THREE.BoxGeometry(0.26, 0.06, 0.02),
+  new THREE.MeshBasicMaterial({ color: 0xffbe6b, toneMapped: false })
+);
+visor.position.set(0, 2.62, 0.17);
+frame.add(torso, head, visor);
+[-0.2, 0.2].forEach((x) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 12), exhibitMetal);
+  leg.position.set(x, 0.85, 0);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 12), exhibitMetal);
+  arm.position.set(x * 2.1, 1.9, 0);
+  arm.rotation.z = x > 0 ? -0.15 : 0.15;
+  frame.add(leg, arm);
+});
+frame.position.set(CASE_X, caseTop, CASE_Z);
+scene.add(frame);
+overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
 
 // ----- Camera: two splines, one for position and one for the look target -----
 const camCurve = new THREE.CatmullRomCurve3(CAM_A.map((a) => pos(a, CAM_R, CAM_Y)), false, 'centripetal');
@@ -547,6 +671,8 @@ function runEntrance() {
   });
   const end = 1.4 + wallLights.length * 0.4;
   tl.to(bulbLight, { intensity: 0, duration: 1.2 }, end);
+  tl.to([bulbMat, bulbGlassMat], { opacity: 0, duration: 0.8 }, end + 0.5);
+  tl.call(() => { bulbGroup.visible = false; }, null, end + 1.5);
   tl.to(bulbMat, { opacity: 0, duration: 1.2 }, end);
   tl.to(bulbGlassMat, { emissiveIntensity: 0.02, duration: 1.2 }, end);
 }
@@ -556,6 +682,7 @@ function setFinalLights() {
   ledMat.opacity = 1;
   contactMat.opacity = 1;
   bulbMat.opacity = 0;
+  bulbGroup.visible = false;
   bulbGlassMat.emissiveIntensity = 0.02;
 }
 
