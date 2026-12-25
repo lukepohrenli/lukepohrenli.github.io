@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-mode="gallery">
 
   <!-- Entrance: typed welcome. Click to speed it up, click again to enter -->
   <div id="intro" role="button" tabindex="0" aria-label="Enter the portfolio">
@@ -25,15 +25,14 @@
     <p class="tap-hint">Tap to enter</p>
   </div>
 
-  <!-- Hyperspace jump -->
   <canvas id="warp" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
-  <!-- Dark room with the bulb and downlights, kept as a faint backdrop -->
+  <!-- The room. Works hang on the side walls; the name is lit on the back wall -->
   <div id="world" aria-hidden="true">
     <div id="cam">
       <div class="wall back">
-        <span class="hub"><span class="ring r1"></span><span class="ring r2"></span><span class="core"></span></span>
+        <div class="led">LUKE POH</div>
       </div>
       <div class="wall left"></div>
       <div class="wall right"></div>
@@ -45,96 +44,63 @@
   <div class="stage-dim" aria-hidden="true"></div>
 
   <header class="topbar">
-    <img class="logo" src="images/logo.png" alt="LP monogram">
-    <p class="tb-desc">Personal portfolio</p>
+    <a class="brand" href="#" data-mode="gallery" aria-label="Gallery"><img class="logo" src="images/logo.png" alt="LP monogram"></a>
+    <nav class="menu" aria-label="Sections">
+      <button type="button" data-mode="gallery" aria-current="true">Gallery</button>
+      <button type="button" data-mode="work">Work</button>
+      <button type="button" data-mode="portfolio">Portfolio</button>
+      <button type="button" data-mode="contact">Contact</button>
+    </nav>
   </header>
 
-  <!-- The set: one project at a time. Description on the side, the work sits in a glass pane -->
-  <main id="site" aria-hidden="true">
+  <!-- Work: summary of everything -->
+  <section class="sec sec-work" aria-label="Work">
+    <div class="sec-inner">
+      <p class="eyebrow">All work</p>
+      <h2>Work</h2>
+      <ul id="work-list" class="work-list"></ul>
+    </div>
+  </section>
+
+  <!-- Portfolio: one project at a time -->
+  <main class="sec sec-portfolio" aria-label="Portfolio">
     <h1 class="sr-only">Luke Poh</h1>
-
-    <section class="scene" aria-label="Project 1 of 4">
-      <div class="copy">
-        <p class="num">01</p>
-        <p class="kind">Full-stack · Aulick Industries</p>
-        <h2>Fab Parts Ordering</h2>
-        <p class="desc">A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
-        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
-      </div>
-      <figure class="pane">
-        <div class="frame">
-          <span class="ph">Screenshot · fpo.jpg</span>
-          <!-- For a scroll recording, swap the img for: <video src="images/projects/fpo.mp4" autoplay muted loop playsinline></video> -->
-          <img src="images/projects/fpo.jpg" alt="Fab Parts Ordering" onerror="this.remove()">
-        </div>
-        <figcaption>Fab Parts Ordering</figcaption>
-      </figure>
-    </section>
-
-    <section class="scene" aria-label="Project 2 of 4">
-      <div class="copy">
-        <p class="num">02</p>
-        <p class="kind">Full-stack · Client work</p>
-        <h2>ClearDollar</h2>
-        <p class="desc">A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
-        <ul class="tags"><li>React</li><li>TypeScript</li><li>C#</li><li>.NET</li><li>SQL Server</li></ul>
-        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
-      </div>
-      <figure class="pane">
-        <div class="frame">
-          <span class="ph">Screenshot · clear-dollar.jpg</span>
-          <img src="images/projects/clear-dollar.jpg" alt="ClearDollar" onerror="this.remove()">
-        </div>
-        <figcaption>ClearDollar</figcaption>
-      </figure>
-    </section>
-
-    <section class="scene" aria-label="Project 3 of 4">
-      <div class="copy">
-        <p class="num">03</p>
-        <p class="kind">Website · Nichi Electric</p>
-        <h2>Nichi Electric</h2>
-        <p class="desc">A dark, scroll-driven site for a lighting consultancy in Kuala Lumpur, with a colour-temperature guide and English, Malay and Chinese versions.</p>
-        <ul class="tags"><li>GSAP</li><li>Lenis</li><li>Multilingual</li></ul>
-        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
-      </div>
-      <figure class="pane">
-        <div class="frame">
-          <span class="ph">Screenshot · nichi-electric.jpg</span>
-          <img src="images/projects/nichi-electric.jpg" alt="Nichi Electric website" onerror="this.remove()">
-        </div>
-        <figcaption>Nichi Electric website</figcaption>
-      </figure>
-    </section>
-
-    <section class="scene solo" aria-label="Contact">
-      <div class="copy">
-        <p class="num">04</p>
-        <p class="kind">Get in touch</p>
-        <h2>Let's talk</h2>
-        <!-- Replace with your email address -->
-        <a class="link big" href="mailto:you@example.com">you@example.com</a>
-      </div>
-    </section>
-
-    <nav class="progress" aria-label="Choose a project">
-      <button type="button" data-go="0" aria-label="Project 1"></button>
-      <button type="button" data-go="1" aria-label="Project 2"></button>
-      <button type="button" data-go="2" aria-label="Project 3"></button>
-      <button type="button" data-go="3" aria-label="Contact"></button>
-    </nav>
-    <p class="counter"><span id="cur">01</span> / 04</p>
-    <p class="hint">Scroll to continue ↓</p>
+    <div id="scenes"></div>
+    <nav class="progress" id="dots" aria-label="Choose a project"></nav>
+    <p class="counter"><span id="cur">01</span> / <span id="total">01</span></p>
+    <p class="hint">Scroll to continue</p>
   </main>
 
-  <!-- Arrow cursor -->
-  <div id="cursor-ring" aria-hidden="true">
-    <svg viewBox="0 0 40 40">
-      <path d="M5 3 L5 31 L13 24 L19 37 L24 34.6 L18.2 22.2 L29 22.2 Z" fill="#06252d" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M9.5 9 L9.5 22 L12.5 19.2" fill="none" stroke="currentColor" stroke-width="1" opacity="0.6"/>
-    </svg>
+  <!-- Contact -->
+  <section class="sec sec-contact" aria-label="Contact">
+    <div class="sec-inner">
+      <p class="eyebrow">Get in touch</p>
+      <h2>Let's talk</h2>
+      <p class="lede">For commissions, collaborations or roles, email me.</p>
+      <!-- Replace with your email address -->
+      <a class="link big" href="mailto:you@example.com">you@example.com</a>
+    </div>
+  </section>
+
+  <!-- Project detail, opened by clicking a work -->
+  <div id="detail" role="dialog" aria-modal="true" aria-label="Project details">
+    <button class="det-close" type="button" data-close aria-label="Close">×</button>
+    <figure class="det-fig"><img id="det-img" alt=""></figure>
+    <div class="det-info">
+      <p class="eyebrow" id="det-num"></p>
+      <h3 id="det-title"></h3>
+      <p class="kind" id="det-kind"></p>
+      <p class="desc" id="det-desc"></p>
+      <ul class="tags" id="det-tags"></ul>
+      <a class="link" id="det-link" href="#">View project <span aria-hidden="true">→</span></a>
+      <div class="det-nav">
+        <button type="button" data-step="-1">← Previous</button>
+        <button type="button" data-step="1">Next →</button>
+      </div>
+    </div>
   </div>
-  <div id="cursor-label" aria-hidden="true">Click to enter</div>
+
+  <p class="hint-gallery">Scroll to walk · Click a work to open it</p>
 
   <script src="script.js"></script>
 </body>
