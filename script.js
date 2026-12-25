@@ -70,7 +70,7 @@
     });
 
     PROJECTS.forEach(function (p, i) {
-      var left = i % 2 === 0;
+      var left = true;
       var a = document.createElement('a');
       a.className = 'art';
       a.href = '#';
@@ -234,12 +234,6 @@
   function stepPortfolio(dir) { go(current + dir); }
 
   // ----- Mouse look and walking -----
-  window.addEventListener('pointermove', function (e) {
-    if (mode !== 'gallery' || detailIndex >= 0) return;
-    yawT = (e.clientX / window.innerWidth - 0.5) * 12;
-    pitchT = -(e.clientY / window.innerHeight - 0.5) * 6;
-  }, { passive: true });
-
   window.addEventListener('wheel', function (e) {
     if (!started) return;
     if (detailIndex >= 0) { e.preventDefault(); return; }
@@ -297,7 +291,7 @@
     camCur += (camTarget - camCur) * 0.05;
     yaw += (yawT - yaw) * 0.05;
     pitch += (pitchT - pitch) * 0.05;
-    cam.style.transform = 'rotateX(' + pitch.toFixed(3) + 'deg) rotateY(' + yaw.toFixed(3) + 'deg) translate3d(0,0,' + camCur.toFixed(1) + 'px)';
+    cam.style.transform = 'translate3d(220px,0,' + camCur.toFixed(1) + 'px)';
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
