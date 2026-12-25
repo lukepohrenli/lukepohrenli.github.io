@@ -6,6 +6,20 @@
   var FLOW_MS = 110;     // gap between the other words
   var WALK_IN = 260;     // how far the entrance walks you in
   var MAX_WALK = 3150;   // stops just short of the back wall
+  var DOWNLIGHT_STEP_MS = 260;
+
+  // Downlights in the ceiling: z = depth, x = side (kept near the paintings)
+  var DOWNLIGHTS = [
+    { z: -350,  x: -430 },
+    { z: -600,  x: -430 },
+    { z: -950,  x:  430 },
+    { z: -1250, x:  430 },
+    { z: -1600, x: -430 },
+    { z: -1900, x: -430 },
+    { z: -2300, x:  430 },
+    { z: -2700, x: -430 },
+    { z: -3100, x:  430 }
+  ];
 
   var body = document.body;
   var intro = document.getElementById('intro');
@@ -13,22 +27,42 @@
   var warpCanvas = document.getElementById('warp');
   var flash = document.getElementById('flash');
   var cam = document.getElementById('cam');
+  var floor = document.querySelector('.wall.floor');
   var site = document.getElementById('site');
   var year = document.getElementById('year');
   var ring = document.getElementById('cursor-ring');
   var label = document.getElementById('cursor-label');
   var paintings = document.querySelectorAll('.painting');
-  var fixtures = document.querySelectorAll('.fixture');
-  var pools = document.querySelectorAll('.pool');
+  var bulb = document.querySelector('.fixture.first');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var started = false;
   var typingDone = false;
   var fastForward = false;
+  var downs = [];
+  var pools = [];
 
   if (year) year.textContent = new Date().getFullYear();
   if (finePointer) document.documentElement.classList.add('has-cursor');
+
+  // Build downlights and their floor pools
+  DOWNLIGHTS.forEach(function (d) {
+    var f = document.createElement('div');
+    f.className = 'fixture down';
+    f.style.setProperty('--x', d.x + 'px');
+    f.style.setProperty('--z', d.z + 'px');
+    f.innerHTML = '<span class="can"></span><span class="beam"></span>';
+    cam.appendChild(f);
+    downs.push(f);
+
+    var p = document.createElement('span');
+    p.className = 'pool down';
+    p.style.setProperty('--x', d.x + 'px');
+    p.style.setProperty('--z', d.z + 'px');
+    floor.appendChild(p);
+    pools.push(p);
+  });
 
   // ----- Typewriter (click to speed up) -----
   function typeDone() {
@@ -137,13 +171,11 @@
 
   // ----- Frame loop -----
   function loop() {
-    // Reticle trails the pointer slightly; label sits beside it
     rx += (mx - rx) * 0.25;
     ry += (my - ry) * 0.25;
     if (ring) { ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; }
     if (label) { label.style.left = (mx + 30) + 'px'; label.style.top = (my + 24) + 'px'; }
 
-    // Mouse steers where you look
     if (finePointer && pointerSeen && body.classList.contains('open')) {
       tYaw = ((mx / window.innerWidth) - 0.5) * 22;
       tPitch = -((my / window.innerHeight) - 0.5) * 12;
@@ -151,7 +183,6 @@
     yaw += (tYaw - yaw) * 0.06;
     pitch += (tPitch - pitch) * 0.06;
 
-    // Camera glides toward its target
     camCur += (camTarget - camCur) * 0.08;
 
     if (cam) {
@@ -160,11 +191,13 @@
         camCur.toFixed(1) + 'px)';
     }
 
-    // Paintings brighten as they come up in front of you
+    // Paintings sit in the dark until the downlights come on, then brighten as you approach
+    var roomLit = body.classList.contains('room-lit');
     for (var i = 0; i < paintings.length; i++) {
       var z = parseFloat(paintings[i].getAttribute('data-z')) + camCur;
-      var lit = clamp(1 - Math.abs(z + 380) / 800, 0.12, 1);
-      paintings[i].style.opacity = (0.25 + 0.75 * lit).toFixed(2);
+      var near = clamp(1 - Math.abs(z + 380) / 900, 0, 1);
+      var base = roomLit ? 0.8 : 0.15;
+      paintings[i].style.opacity = (base + (1 - base) * near).toFixed(2);
     }
 
     requestAnimationFrame(loop);
@@ -241,19 +274,15 @@
     setLabelVisible(false);
   }
 
-  // Lights come on one after another once the first bulb has settled
-  function lightEverything() {
+  // Once the bulb has settled, the downlights switch on one after another
+  function lightDownlights() {
     body.classList.add('room-lit');
-    for (var i = 1; i < fixtures.length; i++) {
-      (function (f, delay) {
-        setTimeout(function () { f.classList.add('on'); }, delay);
-      })(fixtures[i], 300 + i * 350);
-    }
-    for (var p = 0; p < pools.length; p++) {
-      (function (pool, delay) {
-        setTimeout(function () { pool.classList.add('on'); }, delay);
-      })(pools[p], 600 + p * 350);
-    }
+    downs.forEach(function (f, i) {
+      setTimeout(function () {
+        f.classList.add('on');
+        pools[i].classList.add('on');
+      }, i * DOWNLIGHT_STEP_MS);
+    });
   }
 
   function startEntrance() {
@@ -265,8 +294,8 @@
     if (reduceMotion) {
       intro.classList.add('gone');
       body.classList.add('room-on');
-      fixtures.forEach(function (f) { f.classList.add('on'); });
-      pools.forEach(function (p) { p.classList.add('on'); });
+      bulb.classList.add('on');
+      downs.forEach(function (f, i) { f.classList.add('on'); pools[i].classList.add('on'); });
       body.classList.add('room-lit');
       finish();
       return;
@@ -279,13 +308,11 @@
       body.classList.add('room-on');
       camTarget = WALK_IN; // you walk in a little
 
-      // The first bulb flickers on, then everything else follows
-      var first = fixtures[0];
-      setTimeout(function () {
-        first.classList.add('on', 'flicker');
-      }, 500);
-      setTimeout(lightEverything, 2400);
-      setTimeout(finish, 5600);
+      // One bulb flickers on first
+      setTimeout(function () { bulb.classList.add('on', 'flicker'); }, 500);
+      // Then every downlight comes on
+      setTimeout(lightDownlights, 2300);
+      setTimeout(finish, 2300 + downs.length * DOWNLIGHT_STEP_MS + 1200);
     });
   }
 
@@ -307,7 +334,6 @@
     }
   });
 
-  // "Click to enter" label beside the cursor while the intro waits
   var checkLabel = setInterval(function () {
     if (started) { clearInterval(checkLabel); return; }
     setLabelVisible(typingDone);
