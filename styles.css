@@ -6,7 +6,7 @@
   --cyan: #4fd3ff;
   --cream: #f2ead8;
   --line: rgba(217, 180, 90, 0.2);
-  --L: 4200px; /* room length */
+  --L: 4200px;
 }
 
 * { box-sizing: border-box; }
@@ -20,7 +20,6 @@ html, body {
   line-height: 1.6;
   overflow: hidden;
 }
-
 html.has-cursor, html.has-cursor * { cursor: none !important; }
 
 .sr-only {
@@ -31,7 +30,7 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
   white-space: nowrap;
 }
 
-/* ---------- Entrance ---------- */
+/* ---------- Welcome (entrance, to be redesigned later) ---------- */
 #intro {
   position: fixed;
   inset: 0;
@@ -71,7 +70,6 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-/* Looping click, sitting to the right of the text */
 .cursor-stage {
   position: absolute;
   right: -80px;
@@ -131,7 +129,7 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 #intro.ready .tap-hint { opacity: 1; }
 @media (hover: none), (pointer: coarse) { .tap-hint { display: block; } .cursor-stage { display: none; } }
 
-/* ---------- Arrow cursor ---------- */
+/* ---------- Cursor ---------- */
 #cursor-ring {
   position: fixed;
   left: 0;
@@ -211,7 +209,7 @@ html.has-cursor #cursor-ring { opacity: 1; }
 }
 #flash.on { opacity: 1; transition: none; }
 
-/* ---------- First-person room ---------- */
+/* ---------- Room backdrop ---------- */
 #world {
   position: fixed;
   inset: 0;
@@ -223,9 +221,10 @@ html.has-cursor #cursor-ring { opacity: 1; }
   background: #010102;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 1s ease, visibility 1s;
+  transition: opacity 1.2s ease, visibility 1.2s;
 }
 body.room-on #world { opacity: 1; visibility: visible; }
+body.open #world { opacity: 0.35; }
 
 #cam {
   position: absolute;
@@ -236,7 +235,6 @@ body.room-on #world { opacity: 1; visibility: visible; }
   transform-style: preserve-3d;
 }
 
-/* A long box around the viewer: 1400 wide, 900 high, --L deep */
 .wall { position: absolute; backface-visibility: hidden; }
 .wall.back {
   left: -700px; top: -450px; width: 1400px; height: 900px;
@@ -253,7 +251,6 @@ body.room-on #world { opacity: 1; visibility: visible; }
   transform: translate3d(700px, 0, -1500px) rotateY(-90deg);
   background: linear-gradient(270deg, #060607, #0a0a0b 60%, #030303);
 }
-/* Concrete floor, dark, with light pools below each bulb */
 .wall.floor {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
   transform: translate3d(0, 450px, -1500px) rotateX(90deg);
@@ -265,7 +262,47 @@ body.room-on #world { opacity: 1; visibility: visible; }
   background: repeating-linear-gradient(to bottom, #060607 0 300px, #141416 300px 330px, #060607 330px 380px);
 }
 
-/* Hanging Edison bulb */
+/* Soft light washing down the side walls once the room is lit */
+.wall.left::after,
+.wall.right::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 50% 70% at 50% 30%, rgba(255, 232, 196, 0.13), transparent 70%) 0 0 / 760px 100% repeat-x;
+  opacity: 0;
+  transition: opacity 3s ease;
+  pointer-events: none;
+}
+body.room-lit .wall.left::after,
+body.room-lit .wall.right::after { opacity: 1; }
+
+.hub {
+  position: absolute;
+  left: 50%;
+  top: 26%;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  opacity: 0;
+  transition: opacity 2.6s ease;
+}
+.hub .core {
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--cyan) 42%, transparent 72%);
+  box-shadow: 0 0 40px rgba(79, 211, 255, 0.3);
+}
+.hub .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(79, 211, 255, 0.5);
+}
+.hub .r2 { inset: -35%; border-color: rgba(79, 211, 255, 0.12); }
+body.room-lit .hub { opacity: 1; }
+
+/* Hanging bulb */
 .fixture {
   position: absolute;
   left: 0;
@@ -318,7 +355,6 @@ body.room-on #world { opacity: 1; visibility: visible; }
   opacity: 1;
   box-shadow: 0 0 18px 4px rgba(255, 190, 110, 0.35), 0 0 60px 16px rgba(255, 170, 80, 0.08);
 }
-/* The first bulb flickers before it settles on */
 .fixture.first.flicker .bulb { animation: flicker 1.7s linear forwards; }
 @keyframes flicker {
   0%   { opacity: 0; }
@@ -334,7 +370,19 @@ body.room-on #world { opacity: 1; visibility: visible; }
   100% { opacity: 1; }
 }
 
-/* Light pool on the concrete below each bulb */
+/* Downlights in the ceiling grid */
+.fixture.down .can {
+  position: absolute;
+  left: -14px;
+  top: -4px;
+  width: 28px;
+  height: 12px;
+  border-radius: 50%;
+  background: #15120e;
+  box-shadow: 0 0 0 1px #2a2620;
+}
+.fixture.down.on .can { box-shadow: 0 0 6px 2px rgba(255, 230, 190, 0.35); }
+
 .pool {
   position: absolute;
   left: calc(50% + var(--x, 0px));
@@ -348,163 +396,36 @@ body.room-on #world { opacity: 1; visibility: visible; }
   transition: opacity 1.6s ease;
 }
 .pool.on { opacity: 1; }
+.pool.hub-pool { background: radial-gradient(ellipse at center, rgba(79, 211, 255, 0.10), transparent 68%); }
 
-.hub {
-  position: absolute;
-  left: 50%;
-  top: 26%;
-  width: 220px;
-  height: 220px;
-  margin: -110px 0 0 -110px;
-  opacity: 0;
-  transition: opacity 2.6s ease;
-}
-.hub .core {
-  position: absolute;
-  inset: 36%;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, var(--cyan) 42%, transparent 72%);
-  box-shadow: 0 0 40px rgba(79, 211, 255, 0.3);
-}
-.hub .ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(79, 211, 255, 0.5);
-}
-.hub .r2 { inset: -35%; border-color: rgba(79, 211, 255, 0.12); }
-body.room-lit .hub { opacity: 1; }
-
-.end-panel {
-  position: absolute;
-  left: 50%;
-  top: 60%;
-  transform: translate(-50%, -50%);
-  width: 520px;
-  padding: 2rem;
-  text-align: center;
-  background: rgba(5, 6, 8, 0.88);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9rem;
-  pointer-events: auto;
-}
-
-/* Downlights: a can in the ceiling, a beam down to the paintings */
-.fixture.down .can {
-  position: absolute;
-  left: -14px;
-  top: -4px;
-  width: 28px;
-  height: 12px;
-  border-radius: 50%;
-  background: #15120e;
-  box-shadow: 0 0 0 1px #2a2620;
-}
-
-.fixture.down.on .can { box-shadow: 0 0 6px 2px rgba(255, 230, 190, 0.35); }
-
-/* Frosted glass panels mounted on the side walls */
-.glass {
-  position: absolute;
-  left: -200px;
-  top: -170px;
-  width: 400px;
-  height: 340px;
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.025));
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  color: var(--fg);
-  text-decoration: none;
-  pointer-events: auto;
-  backface-visibility: hidden;
-  transition: border-color 0.6s ease;
-}
-.glass.l { transform: translate3d(-684px, 0, var(--z)) rotateY(90deg); }
-.glass.r { transform: translate3d(684px, 0, var(--z)) rotateY(-90deg); }
-.glass.dashed { border-style: dashed; }
-.glass:hover,
-.glass:focus-visible {
-  border-color: rgba(217, 180, 90, 0.7);
-  outline: none;
-}
-.glass h2 {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  font-size: 1.8rem;
-  color: var(--cream);
-}
-.glass p { margin: 0; color: #b9b4a8; font-size: 0.95rem; }
-.glass .kind {
-  font-size: 0.7rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-.glass .view {
-  margin-top: auto;
-  font-size: 0.75rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-/* Soft light from the downlights washing down the side walls */
-.wall.left::after,
-.wall.right::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 50% 70% at 50% 30%, rgba(255, 232, 196, 0.13), transparent 70%) 0 0 / 760px 100% repeat-x;
-  opacity: 0;
-  transition: opacity 3s ease;
-  pointer-events: none;
-}
-body.room-lit .wall.left::after,
-body.room-lit .wall.right::after { opacity: 1; }
-
-.link {
-  color: var(--fg);
-  text-decoration: none;
-  border-bottom: 1px solid var(--gold);
-  padding-bottom: 0.15rem;
-  transition: color 0.2s ease;
-}
-.link:hover { color: var(--gold); }
-.link.big { font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; }
-.eyebrow {
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.35em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-/* ---------- Screen overlay ---------- */
+/* ---------- The set: one project at a time ---------- */
 #site {
   position: fixed;
   inset: 0;
   z-index: 2;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 2.2s ease 0.4s;
+  transition: opacity 1.6s ease 0.3s;
 }
 body.open #site { opacity: 1; }
+
+.stage-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 55% at 50% 48%, rgba(3, 4, 6, 0.2), rgba(3, 4, 6, 0.92) 80%);
+  opacity: 0;
+  transition: opacity 2s ease 0.4s;
+}
+body.open .stage-dim { opacity: 1; }
 
 .topbar {
   position: fixed;
   left: 0;
   right: 0;
   top: 0;
+  z-index: 3;
   height: 72px;
   display: flex;
   align-items: center;
@@ -515,11 +436,7 @@ body.open #site { opacity: 1; }
   border-bottom: 1px solid var(--line);
   pointer-events: none;
 }
-.logo {
-  display: block;
-  height: 44px;
-  width: auto;
-}
+.logo { display: block; height: 44px; width: auto; }
 .tb-desc {
   margin: 0;
   font-size: 0.75rem;
@@ -527,27 +444,133 @@ body.open #site { opacity: 1; }
   text-transform: uppercase;
   color: var(--gold);
 }
-.hud-bottom {
+
+.scene {
   position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  margin: 0 auto;
+  max-width: 1000px;
+  padding: 0 9vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+  pointer-events: none;
+}
+.scene.before { transform: translateY(-40px); }
+.scene.active { opacity: 1; transform: none; pointer-events: auto; }
+
+.num {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(4rem, 10vw, 7rem);
+  line-height: 1;
+  color: rgba(217, 180, 90, 0.25);
+}
+.kind {
+  margin: 1rem 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.scene h2 {
+  margin: 0.4rem 0 1.2rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  line-height: 1.05;
+  color: var(--cream);
+}
+.desc { margin: 0; max-width: 44ch; color: #b9b4a8; font-size: 1.1rem; }
+.tags {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+}
+.tags li {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(217, 180, 90, 0.4);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+.link {
+  align-self: flex-start;
+  margin-top: 2rem;
+  color: var(--fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--gold);
+  padding-bottom: 0.15rem;
+  transition: color 0.2s ease;
+}
+.link:hover { color: var(--gold); }
+.link:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+.link.big { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.6rem, 4vw, 3rem); }
+
+.progress {
+  position: fixed;
+  right: 2.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  pointer-events: auto;
+}
+.progress button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+.progress button.on { background: var(--gold); }
+
+.counter {
+  position: fixed;
+  left: 2.4rem;
+  bottom: 2rem;
+  z-index: 4;
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: var(--mut);
+}
+.counter span { color: var(--gold); }
+
+.hint {
+  position: fixed;
   left: 50%;
   bottom: 2rem;
+  z-index: 4;
   transform: translateX(-50%);
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--mut);
   white-space: nowrap;
-  animation: drift 2.6s ease-in-out infinite;
 }
-@keyframes drift { 50% { transform: translate(-50%, 6px); } }
 
 @media (max-width: 760px) {
-  .glass { width: 300px; height: 300px; left: -150px; top: -150px; padding: 1.4rem; }
-  .end-panel { width: 340px; }
-  .glass h2 { font-size: 1.5rem; }
   .tb-desc { display: none; }
   .logo { height: 40px; }
+  .progress { right: 1rem; }
+  .counter { left: 1.2rem; }
+  .scene h2 { font-size: 2.4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

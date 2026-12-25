@@ -1,45 +1,62 @@
 (function () {
   var TEXT = "Welcome Stranger, This is Luke Poh's personal portfolio";
-  var CHAR_MS = 130;     // time per letter
-  var FAST_MS = 25;      // time per letter after a click
-  var PAUSE_MS = 1400;   // pause after "Welcome Stranger," only
-  var FLOW_MS = 110;     // gap between the other words
-  var WALK_IN = 260;     // how far the entrance walks you in
-  var MAX_WALK = 3150;   // stops just short of the back wall
+  var CHAR_MS = 130;
+  var FAST_MS = 25;
+  var PAUSE_MS = 1400;
+  var FLOW_MS = 110;
   var DOWNLIGHT_STEP_MS = 110;
+  var STEP_COOLDOWN_MS = 700;
 
-  // Downlights in a grid across the ceiling, like the reference room
+  // Downlights in a grid across the ceiling
   var DOWNLIGHT_COLS = [-420, 0, 420];
   var DOWNLIGHT_ROWS = [-300, -680, -1060, -1440, -1820, -2200, -2580, -2960, -3340];
-  var DOWNLIGHTS = [];
-  DOWNLIGHT_ROWS.forEach(function (z) {
-    DOWNLIGHT_COLS.forEach(function (x) { DOWNLIGHTS.push({ z: z, x: x }); });
-  });
 
   var body = document.body;
   var intro = document.getElementById('intro');
   var typed = document.getElementById('typed');
   var warpCanvas = document.getElementById('warp');
   var flash = document.getElementById('flash');
-  var cam = document.getElementById('cam');
   var floor = document.querySelector('.wall.floor');
+  var cam = document.getElementById('cam');
   var site = document.getElementById('site');
-  var year = document.getElementById('year');
+  var year = null;
   var ring = document.getElementById('cursor-ring');
   var label = document.getElementById('cursor-label');
-  var paintings = document.querySelectorAll('.glass');
   var bulb = document.querySelector('.fixture.first');
+  var scenes = document.querySelectorAll('.scene');
+  var dots = document.querySelectorAll('.progress button');
+  var counter = document.getElementById('cur');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var started = false;
   var typingDone = false;
   var fastForward = false;
+  var current = 0;
   var downs = [];
   var pools = [];
-  var cam0 = document.getElementById('cam');
 
-  if (year) year.textContent = new Date().getFullYear();
+  if (finePointer) document.documentElement.classList.add('has-cursor');
+
+  // Build the ceiling downlights and their floor pools
+  DOWNLIGHT_ROWS.forEach(function (z) {
+    DOWNLIGHT_COLS.forEach(function (x) {
+      var f = document.createElement('div');
+      f.className = 'fixture down';
+      f.style.setProperty('--x', x + 'px');
+      f.style.setProperty('--z', z + 'px');
+      f.innerHTML = '<span class="can"></span>';
+      cam.appendChild(f);
+      downs.push(f);
+
+      var p = document.createElement('span');
+      p.className = 'pool';
+      p.style.setProperty('--x', x + 'px');
+      p.style.setProperty('--z', z + 'px');
+      floor.appendChild(p);
+      pools.push(p);
+    });
+  });
 
   var hubPool = document.createElement('span');
   hubPool.className = 'pool hub-pool';
@@ -79,17 +96,13 @@
     setTimeout(tick, 700);
   }
 
-  // ----- Cursor and camera state -----
+  // ----- Arrow cursor and label -----
   var mx = window.innerWidth / 2, my = window.innerHeight / 2;
   var rx = mx, ry = my;
-  var pointerSeen = false;
-  var yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
-  var camCur = 0, camTarget = 0;
 
   document.addEventListener('pointermove', function (e) {
     mx = e.clientX;
     my = e.clientY;
-    pointerSeen = true;
   }, { passive: true });
 
   document.addEventListener('pointerover', function (e) {
@@ -115,78 +128,80 @@
   document.addEventListener('pointerup', function () { ring.classList.remove('press'); });
 
   function setLabelVisible(on) {
-    if (!finePointer) return;
-    label.classList.toggle('on', on);
+    if (finePointer) label.classList.toggle('on', on);
   }
 
-  // ----- Walk through the room with the wheel, touch or keys -----
+  function loop() {
+    rx += (mx - rx) * 0.25;
+    ry += (my - ry) * 0.25;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    label.style.left = (mx + 30) + 'px';
+    label.style.top = (my + 24) + 'px';
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ----- The set: step from one project to the next -----
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  function go(i) {
+    current = clamp(i, 0, scenes.length - 1);
+    for (var k = 0; k < scenes.length; k++) {
+      scenes[k].classList.toggle('active', k === current);
+      scenes[k].classList.toggle('before', k < current);
+    }
+    for (var d = 0; d < dots.length; d++) {
+      dots[d].classList.toggle('on', d === current);
+    }
+    if (counter) counter.textContent = String(current + 1).padStart(2, '0');
+  }
+
+  var lastStep = 0;
+  var wheelAcc = 0;
   window.addEventListener('wheel', function (e) {
     if (!body.classList.contains('open')) return;
     e.preventDefault();
-    var step = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY;
-    camTarget = clamp(camTarget + step * 0.3, 0, MAX_WALK);
+    wheelAcc += e.deltaY;
+    var now = performance.now();
+    if (Math.abs(wheelAcc) > 40 && now - lastStep > STEP_COOLDOWN_MS) {
+      go(current + (wheelAcc > 0 ? 1 : -1));
+      lastStep = now;
+      wheelAcc = 0;
+    } else if (now - lastStep > STEP_COOLDOWN_MS) {
+      wheelAcc = clamp(wheelAcc, -200, 200);
+    }
   }, { passive: false });
 
   var touchY = null;
   window.addEventListener('touchstart', function (e) {
     touchY = e.touches[0].clientY;
   }, { passive: true });
-  window.addEventListener('touchmove', function (e) {
+  window.addEventListener('touchend', function (e) {
     if (!body.classList.contains('open') || touchY === null) return;
-    var y = e.touches[0].clientY;
-    camTarget = clamp(camTarget + (touchY - y) * 1.4, 0, MAX_WALK);
-    touchY = y;
-    e.preventDefault();
-  }, { passive: false });
-  window.addEventListener('touchend', function () { touchY = null; });
+    var dy = touchY - e.changedTouches[0].clientY;
+    if (Math.abs(dy) > 40) go(current + (dy > 0 ? 1 : -1));
+    touchY = null;
+  });
 
   window.addEventListener('keydown', function (e) {
     if (!body.classList.contains('open')) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
-      camTarget = clamp(camTarget + 300, 0, MAX_WALK);
-      e.preventDefault();
+      go(current + 1); e.preventDefault();
     } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-      camTarget = clamp(camTarget - 300, 0, MAX_WALK);
-      e.preventDefault();
+      go(current - 1); e.preventDefault();
+    } else if (e.key === 'Home') {
+      go(0); e.preventDefault();
+    } else if (e.key === 'End') {
+      go(scenes.length - 1); e.preventDefault();
     }
   });
 
-  // ----- Frame loop -----
-  function loop() {
-    rx += (mx - rx) * 0.25;
-    ry += (my - ry) * 0.25;
-    if (ring) { ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; }
-    if (label) { label.style.left = (mx + 30) + 'px'; label.style.top = (my + 24) + 'px'; }
-
-    if (finePointer && pointerSeen && body.classList.contains('open')) {
-      tYaw = ((mx / window.innerWidth) - 0.5) * 10;
-      tPitch = -((my / window.innerHeight) - 0.5) * 6;
-    }
-    yaw += (tYaw - yaw) * 0.06;
-    pitch += (tPitch - pitch) * 0.06;
-
-    camCur += (camTarget - camCur) * 0.05;
-
-    if (cam) {
-      cam.style.transform =
-        'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg) translate3d(0,0,' +
-        camCur.toFixed(1) + 'px)';
-    }
-
-    // Paintings sit in the dark until the downlights come on, then brighten as you approach
-    var roomLit = body.classList.contains('room-lit');
-    for (var i = 0; i < paintings.length; i++) {
-      var z = parseFloat(paintings[i].getAttribute('data-z')) + camCur;
-      var near = clamp(1 - Math.abs(z + 380) / 900, 0, 1);
-      var base = roomLit ? 0.8 : 0.15;
-      paintings[i].style.opacity = (base + (1 - base) * near).toFixed(2);
-    }
-
-    requestAnimationFrame(loop);
+  for (var b = 0; b < dots.length; b++) {
+    dots[b].addEventListener('click', function (e) {
+      go(parseInt(e.currentTarget.getAttribute('data-go'), 10));
+    });
   }
-  requestAnimationFrame(loop);
 
   // ----- Hyperspace jump -----
   function warp(duration, done) {
@@ -256,9 +271,9 @@
     body.classList.add('open');
     site.removeAttribute('aria-hidden');
     setLabelVisible(false);
+    go(0);
   }
 
-  // Once the bulb has settled, the downlights switch on one after another
   function lightDownlights() {
     body.classList.add('room-lit');
     downs.forEach(function (f, i) {
@@ -292,17 +307,12 @@
       setTimeout(function () { flash.classList.remove('on'); }, 60);
       intro.classList.add('gone');
       body.classList.add('room-on');
-      camTarget = WALK_IN; // you walk in a little
-
-      // One bulb flickers on first
       setTimeout(function () { bulb.classList.add('on', 'flicker'); }, 500);
-      // Then every downlight comes on
       setTimeout(lightDownlights, 2300);
       setTimeout(finish, 2300 + downs.length * DOWNLIGHT_STEP_MS + 1200);
     });
   }
 
-  // Click during typing speeds it up; click after it finishes enters
   function onActivate() {
     if (started) return;
     if (!typingDone) {

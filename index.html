@@ -15,7 +15,6 @@
   <div id="intro" role="button" tabindex="0" aria-label="Enter the portfolio">
     <div class="typed-wrap">
       <p id="typed" class="typed" aria-live="polite"></p>
-      <!-- Looping click beside the text -->
       <div class="cursor-stage" aria-hidden="true">
         <div class="pointer">
           <svg viewBox="0 0 40 40"><path d="M5 3 L5 31 L13 24 L19 37 L24 34.6 L18.2 22.2 L29 22.2 Z" fill="#06252d" stroke="#4fd3ff" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -30,66 +29,75 @@
   <canvas id="warp" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
-  <!-- First-person room: dark until the bulb flickers on -->
+  <!-- Dark room with the bulb and downlights, kept as a faint backdrop -->
   <div id="world" aria-hidden="true">
     <div id="cam">
-
       <div class="wall back">
         <span class="hub"><span class="ring r1"></span><span class="ring r2"></span><span class="core"></span></span>
-        <section class="end-panel">
-          <p class="eyebrow">Get in touch</p>
-          <!-- Replace with your email address -->
-          <a class="link big" href="mailto:you@example.com">you@example.com</a>
-        </section>
       </div>
       <div class="wall left"></div>
       <div class="wall right"></div>
       <div class="wall floor"></div>
       <div class="wall ceiling"></div>
-
-      <!-- The single hanging bulb that flickers on first -->
       <div class="fixture first" style="--x:0px;--z:-400px"><span class="cord"></span><span class="bulb"></span></div>
-
-      <!-- Projects are frosted glass panels on the side walls -->
-      <a class="glass l" href="#" data-z="-700" style="--z:-700px">
-        <span class="kind">Full-stack · Aulick Industries</span>
-        <h2>Fab Parts Ordering</h2>
-        <p>A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
-        <span class="view">View project →</span>
-      </a>
-      <a class="glass r" href="#" data-z="-1500" style="--z:-1500px">
-        <span class="kind">Full-stack · Client work</span>
-        <h2>ClearDollar</h2>
-        <p>A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
-        <span class="view">View project →</span>
-      </a>
-      <a class="glass l dashed" href="#" data-z="-2300" style="--z:-2300px">
-        <span class="kind">Next project</span>
-        <h2>Coming soon</h2>
-        <p>The next piece goes here.</p>
-        <span class="view">View project →</span>
-      </a>
-
     </div>
   </div>
+  <div class="stage-dim" aria-hidden="true"></div>
 
-  <!-- Screen overlay -->
+  <header class="topbar">
+    <img class="logo" src="images/logo.png" alt="LP monogram">
+    <p class="tb-desc">Personal portfolio</p>
+  </header>
+
+  <!-- The set: one project at a time -->
   <main id="site" aria-hidden="true">
-    <header class="topbar">
-      <img class="logo" src="images/logo.png" alt="LP monogram">
-      <p class="tb-desc">Personal portfolio</p>
-    </header>
-    <p class="hud-bottom">Scroll to walk the room · Click a painting</p>
     <h1 class="sr-only">Luke Poh</h1>
-    <ul class="sr-only">
-      <li><a href="#">Fab Parts Ordering</a></li>
-      <li><a href="#">ClearDollar</a></li>
-      <li><a href="#">Next project</a></li>
-      <li><a href="mailto:you@example.com">Email</a></li>
-    </ul>
+
+    <section class="scene" aria-label="Project 1 of 4">
+      <p class="num">01</p>
+      <p class="kind">Full-stack · Aulick Industries</p>
+      <h2>Fab Parts Ordering</h2>
+      <p class="desc">A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
+      <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="scene" aria-label="Project 2 of 4">
+      <p class="num">02</p>
+      <p class="kind">Full-stack · Client work</p>
+      <h2>ClearDollar</h2>
+      <p class="desc">A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
+      <ul class="tags">
+        <li>React</li><li>TypeScript</li><li>C#</li><li>.NET</li><li>SQL Server</li>
+      </ul>
+      <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="scene" aria-label="Project 3 of 4">
+      <p class="num">03</p>
+      <p class="kind">Next project</p>
+      <h2>Coming soon</h2>
+      <p class="desc">The next piece goes here.</p>
+    </section>
+
+    <section class="scene" aria-label="Contact">
+      <p class="num">04</p>
+      <p class="kind">Get in touch</p>
+      <h2>Let's talk</h2>
+      <!-- Replace with your email address -->
+      <a class="link big" href="mailto:you@example.com">you@example.com</a>
+    </section>
+
+    <nav class="progress" aria-label="Choose a project">
+      <button type="button" data-go="0" aria-label="Project 1"></button>
+      <button type="button" data-go="1" aria-label="Project 2"></button>
+      <button type="button" data-go="2" aria-label="Project 3"></button>
+      <button type="button" data-go="3" aria-label="Contact"></button>
+    </nav>
+    <p class="counter"><span id="cur">01</span> / 04</p>
+    <p class="hint">Scroll to continue ↓</p>
   </main>
 
-  <!-- Cyan arrow cursor -->
+  <!-- Arrow cursor -->
   <div id="cursor-ring" aria-hidden="true">
     <svg viewBox="0 0 40 40">
       <path d="M5 3 L5 31 L13 24 L19 37 L24 34.6 L18.2 22.2 L29 22.2 Z" fill="#06252d" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
