@@ -6,20 +6,15 @@
   var FLOW_MS = 110;     // gap between the other words
   var WALK_IN = 260;     // how far the entrance walks you in
   var MAX_WALK = 3150;   // stops just short of the back wall
-  var DOWNLIGHT_STEP_MS = 260;
+  var DOWNLIGHT_STEP_MS = 110;
 
-  // Downlights in the ceiling: z = depth, x = side (kept near the paintings)
-  var DOWNLIGHTS = [
-    { z: -350,  x: -430 },
-    { z: -600,  x: -430 },
-    { z: -950,  x:  430 },
-    { z: -1250, x:  430 },
-    { z: -1600, x: -430 },
-    { z: -1900, x: -430 },
-    { z: -2300, x:  430 },
-    { z: -2700, x: -430 },
-    { z: -3100, x:  430 }
-  ];
+  // Downlights in a grid across the ceiling, like the reference room
+  var DOWNLIGHT_COLS = [-420, 0, 420];
+  var DOWNLIGHT_ROWS = [-300, -680, -1060, -1440, -1820, -2200, -2580, -2960, -3340];
+  var DOWNLIGHTS = [];
+  DOWNLIGHT_ROWS.forEach(function (z) {
+    DOWNLIGHT_COLS.forEach(function (x) { DOWNLIGHTS.push({ z: z, x: x }); });
+  });
 
   var body = document.body;
   var intro = document.getElementById('intro');
@@ -42,8 +37,19 @@
   var fastForward = false;
   var downs = [];
   var pools = [];
+  var cam0 = document.getElementById('cam');
 
   if (year) year.textContent = new Date().getFullYear();
+
+  // A plinth under each project
+  for (var pi = 0; pi < document.querySelectorAll('.painting').length; pi++) {
+    var pe = document.querySelectorAll('.painting')[pi];
+    var plinth = document.createElement('span');
+    plinth.className = 'plinth';
+    plinth.style.setProperty('--x', pe.style.getPropertyValue('--x') || '0px');
+    plinth.style.setProperty('--z', pe.style.getPropertyValue('--z'));
+    cam0.appendChild(plinth);
+  }
   if (finePointer) document.documentElement.classList.add('has-cursor');
 
   // Build downlights and their floor pools
@@ -63,6 +69,12 @@
     floor.appendChild(p);
     pools.push(p);
   });
+
+  var hubPool = document.createElement('span');
+  hubPool.className = 'pool hub-pool';
+  hubPool.style.setProperty('--x', '0px');
+  hubPool.style.setProperty('--z', '-3350px');
+  floor.appendChild(hubPool);
 
   // ----- Typewriter (click to speed up) -----
   function typeDone() {
@@ -142,7 +154,8 @@
   window.addEventListener('wheel', function (e) {
     if (!body.classList.contains('open')) return;
     e.preventDefault();
-    camTarget = clamp(camTarget + e.deltaY * 0.6, 0, MAX_WALK);
+    var step = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaY;
+    camTarget = clamp(camTarget + step * 0.3, 0, MAX_WALK);
   }, { passive: false });
 
   var touchY = null;
@@ -177,13 +190,13 @@
     if (label) { label.style.left = (mx + 30) + 'px'; label.style.top = (my + 24) + 'px'; }
 
     if (finePointer && pointerSeen && body.classList.contains('open')) {
-      tYaw = ((mx / window.innerWidth) - 0.5) * 22;
-      tPitch = -((my / window.innerHeight) - 0.5) * 12;
+      tYaw = ((mx / window.innerWidth) - 0.5) * 10;
+      tPitch = -((my / window.innerHeight) - 0.5) * 6;
     }
     yaw += (tYaw - yaw) * 0.06;
     pitch += (tPitch - pitch) * 0.06;
 
-    camCur += (camTarget - camCur) * 0.08;
+    camCur += (camTarget - camCur) * 0.05;
 
     if (cam) {
       cam.style.transform =
@@ -283,6 +296,7 @@
         pools[i].classList.add('on');
       }, i * DOWNLIGHT_STEP_MS);
     });
+    setTimeout(function () { hubPool.classList.add('on'); }, downs.length * DOWNLIGHT_STEP_MS);
   }
 
   function startEntrance() {
@@ -296,6 +310,7 @@
       body.classList.add('room-on');
       bulb.classList.add('on');
       downs.forEach(function (f, i) { f.classList.add('on'); pools[i].classList.add('on'); });
+      hubPool.classList.add('on');
       body.classList.add('room-lit');
       finish();
       return;

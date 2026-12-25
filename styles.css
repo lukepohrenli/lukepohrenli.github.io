@@ -262,7 +262,7 @@ body.room-on #world { opacity: 1; visibility: visible; }
 .wall.ceiling {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
   transform: translate3d(0, -450px, -1500px) rotateX(-90deg);
-  background: #030303;
+  background: repeating-linear-gradient(to bottom, #060607 0 300px, #141416 300px 330px, #060607 330px 380px);
 }
 
 /* Hanging Edison bulb */
@@ -363,14 +363,14 @@ body.room-on #world { opacity: 1; visibility: visible; }
   position: absolute;
   inset: 36%;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, var(--gold) 45%, transparent 72%);
-  box-shadow: 0 0 80px rgba(217, 180, 90, 0.7);
+  background: radial-gradient(circle, #fff 0%, var(--cyan) 42%, transparent 72%);
+  box-shadow: 0 0 90px rgba(79, 211, 255, 0.75);
 }
 .hub .ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1px solid rgba(217, 180, 90, 0.5);
+  border: 1px solid rgba(79, 211, 255, 0.5);
 }
 .hub .r2 { inset: -35%; border-color: rgba(79, 211, 255, 0.25); }
 body.room-lit .hub { opacity: 1; }
@@ -418,27 +418,47 @@ body.room-lit .hub { opacity: 1; }
 .fixture.down.on .beam { opacity: 1; }
 .fixture.down.on .can { box-shadow: 0 0 18px 6px rgba(255, 220, 160, 0.6); }
 
-/* Paintings hang on the side walls, facing into the room */
+/* Projects stand on plinths in the room */
+.plinth {
+  position: absolute;
+  left: -170px;
+  top: 170px;
+  width: 340px;
+  height: 280px;
+  background: linear-gradient(to bottom, #17150f, #070707 70%);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  transform: translate3d(var(--x), 0, var(--z));
+  backface-visibility: hidden;
+}
+.plinth::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: rgba(255, 200, 120, 0.55);
+  box-shadow: 0 0 36px 10px rgba(255, 190, 110, 0.35);
+}
+
 .painting {
   position: absolute;
-  left: -230px;
-  top: -170px;
-  width: 460px;
-  height: 340px;
-  padding: 2rem;
+  left: -190px;
+  top: -160px;
+  width: 380px;
+  height: 300px;
+  padding: 1.8rem;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  background: rgba(5, 6, 8, 0.9);
+  background: rgba(5, 6, 8, 0.92);
   border: 1px solid rgba(217, 180, 90, 0.35);
   color: var(--fg);
   text-decoration: none;
   pointer-events: auto;
-  backface-visibility: hidden;
+  transform: translate3d(var(--x, 0px), 0, var(--z));
   transition: border-color 0.6s ease, box-shadow 0.6s ease;
 }
-.painting.l { transform: translate3d(-684px, -20px, var(--z)) rotateY(90deg); }
-.painting.r { transform: translate3d(684px, -20px, var(--z)) rotateY(-90deg); }
 .painting.dashed { border-style: dashed; }
 .painting:hover,
 .painting:focus-visible {
@@ -450,7 +470,7 @@ body.room-lit .hub { opacity: 1; }
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
-  font-size: 2rem;
+  font-size: 1.9rem;
   color: var(--cream);
 }
 .painting p { margin: 0; color: var(--mut); font-size: 0.95rem; }
@@ -539,11 +559,12 @@ body.open #site { opacity: 1; }
 @keyframes drift { 50% { transform: translate(-50%, 6px); } }
 
 @media (max-width: 760px) {
-  .painting { width: 300px; height: 300px; left: -150px; top: -150px; padding: 1.4rem; }
-  .painting.l { transform: translate3d(-684px, -20px, var(--z)) rotateY(90deg); }
+  .painting { width: 280px; height: 280px; left: -140px; top: -140px; padding: 1.4rem; }
+  .plinth { width: 300px; left: -150px; }
   .end-panel { width: 340px; }
-  .painting h2 { font-size: 1.6rem; }
+  .painting h2 { font-size: 1.5rem; }
   .tb-desc { display: none; }
+  .logo { height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
