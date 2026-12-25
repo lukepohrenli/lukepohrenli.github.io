@@ -25,7 +25,7 @@ const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
 const TEXT_A = 0;             // the name and bio sit at angle 0
 const START_A = -0.9;         // camera starts here, looking obliquely along the wall
-const START_LOOK_A = 0.25;
+const START_LOOK_A = 0.45;
 const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
 const CONTACT_A = STEP * (N + 1);
 
@@ -56,23 +56,33 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030304);
 scene.fog = new THREE.Fog(0x030304, 14, 40);
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
-scene.add(new THREE.HemisphereLight(0x222228, 0x000000, 0.12));
+scene.add(new THREE.HemisphereLight(0xd8dee9, 0x1a1c20, 0.65));
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
 
 // Circular rotunda: one continuous dark matte wall, no straight walls, no back wall
 const wall = new THREE.Mesh(
   new THREE.CylinderGeometry(R, R, WALL_H, 160, 1, true),
-  new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.85, metalness: 0, side: THREE.BackSide })
+  new THREE.MeshStandardMaterial({ color: 0x26282c, roughness: 0.85, metalness: 0.05, side: THREE.BackSide })
 );
 wall.position.y = WALL_H / 2;
 scene.add(wall);
 
 const ceiling = new THREE.Mesh(
   new THREE.CircleGeometry(R, 160),
-  new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 1, side: THREE.DoubleSide })
+  new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.95, side: THREE.DoubleSide })
 );
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = WALL_H;
 scene.add(ceiling);
+
+// Dark soffit ring where the wall meets the ceiling, so the room feels enclosed
+const soffit = new THREE.Mesh(
+  new THREE.RingGeometry(R - 0.8, R, 160),
+  new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide })
+);
+soffit.rotation.x = Math.PI / 2;
+soffit.position.y = WALL_H - 0.02;
+scene.add(soffit);
 
 // Cove light where the wall meets the floor, so the curve reads in perspective
 const coveCurve = new THREE.CatmullRomCurve3(
@@ -181,13 +191,13 @@ const ledTex = canvasTexture(2048, 1024, (g, w, h) => {
   g.fillText('LUKE POH', w / 2, h * 0.36);
   g.shadowBlur = 0;
   g.fillStyle = '#d9d2c4';
-  g.font = '400 60px Arial, sans-serif';
+  g.font = '400 44px Arial, sans-serif';
   g.fillText('Computer science student at the University of Nebraska–Lincoln', w / 2, h * 0.7);
   g.fillText('Software engineering intern building full-stack web applications', w / 2, h * 0.83);
 });
 const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const led = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), ledMat);
-led.position.copy(pos(TEXT_A, R - 0.06, 3.6));
+led.position.copy(pos(TEXT_A, R - 0.15, 3.6));
 led.lookAt(0, 3.6, 0);
 scene.add(led);
 
@@ -201,7 +211,7 @@ const contactTex = canvasTexture(2048, 1024, (g, w, h) => {
 });
 const contactMat = new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const contactPlane = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), contactMat);
-contactPlane.position.copy(pos(CONTACT_A, R - 0.06, 2.6));
+contactPlane.position.copy(pos(CONTACT_A, R - 0.15, 2.6));
 contactPlane.lookAt(0, 2.6, 0);
 contactPlane.userData.action = 'contact';
 pictures.push(contactPlane);
@@ -210,11 +220,11 @@ scene.add(contactPlane);
 // ----- Recessed downlights: one per wall lit, aimed at the wall above each work -----
 const WALL_SPOTS = [
   { a: TEXT_A, y: 3.6 },
-  ...WORK_A.map((a) => ({ a, y: FRAME_Y + 1.6 })),
+  ...WORK_A.map((a) => ({ a, y: FRAME_Y + 0.4 })),
   { a: CONTACT_A, y: 3.6 }
 ];
 const wallLights = WALL_SPOTS.map((s) => {
-  const spot = new THREE.SpotLight(0xffe9cf, 0, 26, 0.38, 0.9, 1.2);
+  const spot = new THREE.SpotLight(0xffe9cf, 0, 18, 0.55, 0.85, 1.2);
   spot.position.copy(pos(s.a, LIGHT_R, WALL_H - 0.08));
   const target = new THREE.Object3D();
   target.position.copy(pos(s.a, R - 0.1, s.y));
@@ -232,7 +242,7 @@ const wallLights = WALL_SPOTS.map((s) => {
   lens.rotation.x = Math.PI / 2;
   lens.position.copy(pos(s.a, LIGHT_R, WALL_H - 0.085));
   scene.add(can, lens);
-  return { spot, lensMat, level: 24 };
+  return { spot, lensMat, level: 18 };
 });
 
 // ----- Hanging warm bulb at the entrance -----
@@ -244,10 +254,14 @@ const cord = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: 0x111111 })
 );
 cord.position.y = (WALL_H - 3.6) / 2;
-const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa64d, emissiveIntensity: 0 });
-const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), bulbMat);
-bulbMesh.position.y = 0;
-bulbGroup.add(cord, bulbMesh);
+const bulbGlassMat = new THREE.MeshPhysicalMaterial({
+  color: 0xfff1d6, roughness: 0.1, transparent: true, opacity: 0.35,
+  emissive: 0xffbe6b, emissiveIntensity: 0.15
+});
+const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), bulbGlassMat);
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffbe6b, transparent: true, opacity: 0, toneMapped: false });
+const bulbCore = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 16), bulbMat);
+bulbGroup.add(cord, bulbGlass, bulbCore);
 bulbGroup.position.y = 3.6;
 scene.add(bulbGroup);
 const bulbLight = new THREE.PointLight(0xffb366, 0, 18, 2);
@@ -522,7 +536,8 @@ function runEntrance() {
   [0, 0.9, 0.1, 0.85, 0.2, 0.95, 0.35, 1].forEach((v, i) => {
     tl.to(bulbLight, { intensity: v * 4, duration: 0.09 }, i * 0.09);
   });
-  tl.to(bulbMat, { emissiveIntensity: 1.2, duration: 0.3 }, 0.8);
+  tl.to(bulbMat, { opacity: 1, duration: 0.3 }, 0.8);
+  tl.to(bulbGlassMat, { emissiveIntensity: 1.0, duration: 0.3 }, 0.8);
   wallLights.forEach((L, k) => {
     const at = 1.4 + k * 0.4;
     tl.to(L.spot, { intensity: L.level, duration: 0.8, ease: 'power1.out' }, at);
@@ -532,14 +547,16 @@ function runEntrance() {
   });
   const end = 1.4 + wallLights.length * 0.4;
   tl.to(bulbLight, { intensity: 0, duration: 1.2 }, end);
-  tl.to(bulbMat, { emissiveIntensity: 0.25, duration: 1.2 }, end);
+  tl.to(bulbMat, { opacity: 0, duration: 1.2 }, end);
+  tl.to(bulbGlassMat, { emissiveIntensity: 0.02, duration: 1.2 }, end);
 }
 
 function setFinalLights() {
   wallLights.forEach((L) => { L.spot.intensity = L.level; L.lensMat.opacity = 1; });
   ledMat.opacity = 1;
   contactMat.opacity = 1;
-  bulbMat.emissiveIntensity = 0.25;
+  bulbMat.opacity = 0;
+  bulbGlassMat.emissiveIntensity = 0.02;
 }
 
 // ----- Welcome typewriter, then the entrance -----
