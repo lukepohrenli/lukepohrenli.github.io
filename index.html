@@ -9,32 +9,26 @@
 </head>
 <body>
 
-  <!-- Entrance: typed welcome with a looping pointer. Click anywhere to enter -->
+  <!-- Entrance: typed welcome. Click anywhere to enter -->
   <div id="intro" role="button" tabindex="0" aria-label="Enter the portfolio">
     <p id="typed" class="typed" aria-live="polite"></p>
-    <div class="cursor-stage" aria-hidden="true">
-      <div class="pointer">
-        <svg viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11 21 L14 19.8 L11.2 13.5 L18 13.5 Z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg>
-      </div>
-      <span class="ripple"></span>
-    </div>
+    <p class="tap-hint">Tap to enter</p>
   </div>
 
   <!-- Hyperspace jump -->
   <canvas id="warp" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
-  <!-- Dark room with a light hub that switches on -->
-  <div id="room" aria-hidden="true">
-    <div class="floor"></div>
-    <div class="sconce s1"></div>
-    <div class="sconce s2"></div>
-    <div class="sconce s3"></div>
-    <div class="sconce s4"></div>
-    <div class="hub">
-      <span class="ring r1"></span>
-      <span class="ring r2"></span>
-      <span class="core"></span>
+  <!-- First-person room: you stand inside it and look around with the mouse -->
+  <div id="world" aria-hidden="true">
+    <div id="cam">
+      <div class="wall back">
+        <span class="hub"><span class="ring r1"></span><span class="ring r2"></span><span class="core"></span></span>
+      </div>
+      <div class="wall left"><span class="sconce s-left"></span></div>
+      <div class="wall right"><span class="sconce s-right"></span></div>
+      <div class="wall floor"></div>
+      <div class="wall ceiling"></div>
     </div>
   </div>
 
@@ -85,6 +79,11 @@
     </section>
 
   </main>
+
+  <!-- Custom cursor (fine pointers only) -->
+  <div id="cursor-ring" aria-hidden="true"></div>
+  <div id="cursor-dot" aria-hidden="true"></div>
+  <div id="cursor-label" aria-hidden="true">Click to enter</div>
 
   <script src="script.js"></script>
 </body>

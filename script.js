@@ -1,21 +1,29 @@
 (function () {
   var TEXT = "Welcome Stranger, This is Luke Poh's personal portfolio";
-  var CHAR_MS = 130;        // time per letter
-  var PAUSE_MS = 1400;      // pause after "Welcome Stranger," only
-  var FLOW_MS = 110;        // gap between the other words
+  var CHAR_MS = 130;   // time per letter
+  var PAUSE_MS = 1400; // pause after "Welcome Stranger," only
+  var FLOW_MS = 110;   // gap between the other words
+  var DOLLY_MS = 3800; // how long the walk-in takes
+  var DOLLY_FROM = -240;
 
   var body = document.body;
   var intro = document.getElementById('intro');
   var typed = document.getElementById('typed');
   var warpCanvas = document.getElementById('warp');
   var flash = document.getElementById('flash');
-  var room = document.getElementById('room');
+  var cam = document.getElementById('cam');
   var site = document.getElementById('site');
   var year = document.getElementById('year');
+  var ring = document.getElementById('cursor-ring');
+  var dot = document.getElementById('cursor-dot');
+  var label = document.getElementById('cursor-label');
+
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var started = false;
 
   if (year) year.textContent = new Date().getFullYear();
+  if (finePointer) document.documentElement.classList.add('has-cursor');
 
   // ----- Typewriter -----
   if (reduceMotion) {
@@ -44,6 +52,83 @@
     setTimeout(tick, 700);
   }
 
+  // ----- Custom cursor -----
+  var mx = window.innerWidth / 2, my = window.innerHeight / 2;
+  var rx = mx, ry = my;
+  var pointerSeen = false;
+
+  document.addEventListener('pointermove', function (e) {
+    mx = e.clientX;
+    my = e.clientY;
+    pointerSeen = true;
+  }, { passive: true });
+
+  document.addEventListener('pointerover', function (e) {
+    var hot = e.target.closest && e.target.closest('a, button, [role="button"]');
+    ring.classList.toggle('hover', !!hot);
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    ring.classList.add('press');
+    var b = document.createElement('span');
+    b.className = 'burst';
+    b.style.left = e.clientX + 'px';
+    b.style.top = e.clientY + 'px';
+    document.body.appendChild(b);
+    setTimeout(function () { b.remove(); }, 800);
+  });
+  document.addEventListener('pointerup', function () { ring.classList.remove('press'); });
+
+  function setLabelVisible(on) {
+    if (!finePointer) return;
+    label.classList.toggle('on', on);
+  }
+
+  // ----- Look around and walk forward -----
+  var yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
+  var dollyStart = 0;
+  var entranceZ = reduceMotion ? 0 : DOLLY_FROM;
+  var scrollZ = 0;
+
+  function onScroll() {
+    scrollZ = Math.min(window.scrollY * 0.15, 240);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  function loop(now) {
+    // Cursor: the ring trails the pointer, the dot and label sit on it
+    rx += (mx - rx) * 0.2;
+    ry += (my - ry) * 0.2;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    dot.style.left = mx + 'px';
+    dot.style.top = my + 'px';
+    label.style.left = (mx + 22) + 'px';
+    label.style.top = (my + 20) + 'px';
+
+    // Camera: mouse steers the view, the walk-in and scrolling move it forward
+    if (finePointer && pointerSeen) {
+      tYaw = ((mx / window.innerWidth) - 0.5) * 22;
+      tPitch = -((my / window.innerHeight) - 0.5) * 12;
+    }
+    yaw += (tYaw - yaw) * 0.06;
+    pitch += (tPitch - pitch) * 0.06;
+
+    if (dollyStart) {
+      var t = Math.min((now - dollyStart) / DOLLY_MS, 1);
+      var eased = 1 - Math.pow(1 - t, 3);
+      entranceZ = DOLLY_FROM * (1 - eased);
+    }
+
+    if (cam) {
+      cam.style.transform =
+        'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg) translateZ(' +
+        (entranceZ + scrollZ).toFixed(1) + 'px)';
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
   // ----- Hyperspace jump -----
   function warp(duration, done) {
     var c = warpCanvas;
@@ -71,7 +156,7 @@
     var start = performance.now();
     function frame(now) {
       var t = Math.min((now - start) / duration, 1);
-      var boost = 1 + Math.pow(t, 3) * 40; // accelerates into the jump
+      var boost = 1 + Math.pow(t, 3) * 40;
       var cx = c.width / 2, cy = c.height / 2;
       var maxD = Math.hypot(cx, cy);
 
@@ -109,28 +194,35 @@
 
   // ----- Entrance sequence -----
   function finish() {
-    room.classList.add('out');
     body.classList.add('open');
     intro.classList.add('gone');
     site.removeAttribute('aria-hidden');
+    setLabelVisible(false);
   }
 
   function startEntrance() {
     if (started) return;
     started = true;
+    setLabelVisible(false);
+    body.classList.add('warping');
     intro.classList.add('warping');
 
     if (reduceMotion) {
+      body.classList.add('room-on', 'room-lit');
       finish();
       return;
     }
 
     warp(2800, function () {
+      body.classList.remove('warping');
       flash.classList.add('on');
       setTimeout(function () { flash.classList.remove('on'); }, 60);
-      room.classList.add('show');
-      setTimeout(function () { room.classList.add('lit'); }, 700);
-      setTimeout(finish, 4800);
+
+      intro.classList.add('gone');
+      body.classList.add('room-on');
+      dollyStart = performance.now();
+      setTimeout(function () { body.classList.add('room-lit'); }, 900);
+      setTimeout(finish, DOLLY_MS + 400);
     });
   }
 
@@ -141,6 +233,12 @@
       startEntrance();
     }
   });
+
+  // Show the "Click to enter" label beside the cursor while the intro waits
+  var checkLabel = setInterval(function () {
+    if (started) { clearInterval(checkLabel); return; }
+    setLabelVisible(intro.classList.contains('ready'));
+  }, 200);
 
   // ----- Light each exhibit as it reaches the middle of the screen -----
   var exhibits = document.querySelectorAll('.exhibit');
