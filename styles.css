@@ -28,8 +28,10 @@ html, body {
   padding: 2rem;
   text-align: center;
   background: #000;
+  cursor: pointer;
   transition: opacity 2.2s ease, visibility 2.2s;
 }
+#intro:focus-visible { outline: 1px solid var(--gold); outline-offset: -12px; }
 #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
 
 .typed {
@@ -40,6 +42,7 @@ html, body {
   font-size: clamp(1.7rem, 4.2vw, 3.2rem);
   line-height: 1.35;
   color: var(--cream);
+  transition: opacity 0.5s ease;
 }
 .typed::after {
   content: "";
@@ -53,24 +56,142 @@ html, body {
 }
 @keyframes blink { 50% { opacity: 0; } }
 
-.enter-btn {
-  margin-top: 2.5rem;
-  padding: 0.85rem 1.7rem;
-  background: none;
-  border: 1px solid var(--gold);
-  color: var(--gold);
-  font: inherit;
-  font-size: 0.8rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  cursor: pointer;
+/* Looping pointer and click ripple, shown once the text is done */
+.cursor-stage {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+  pointer-events: none;
+}
+#intro.ready .cursor-stage { opacity: 1; }
+
+.pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.5));
+  animation: point 3s ease-in-out infinite;
+}
+.pointer svg { width: 100%; height: 100%; }
+
+.ripple {
+  position: absolute;
+  left: -36px;
+  top: -36px;
+  width: 72px;
+  height: 72px;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 3s ease-out infinite;
+}
+
+@keyframes point {
+  0%   { transform: translate(70px, 80px); opacity: 0; }
+  18%  { transform: translate(0, 0); opacity: 1; }
+  28%  { transform: translate(0, 0) scale(0.8); }
+  34%  { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+@keyframes ripple {
+  0%, 28%  { transform: scale(0.2); opacity: 0; }
+  30%      { opacity: 0.9; }
+  60%      { transform: scale(1.8); opacity: 0; }
+  100%     { opacity: 0; }
+}
+
+/* ---------- Hyperspace and flash ---------- */
+#warp {
+  position: fixed;
+  inset: 0;
+  z-index: 23;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+#warp.show { display: block; }
+
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+#flash.on { opacity: 1; transition: none; }
+
+/* ---------- Dark room with light hub ---------- */
+#room {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  overflow: hidden;
+  background: #020203;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 1.2s ease, background 0.3s ease, color 0.3s ease;
+  transition: opacity 0.9s ease, visibility 0.9s;
 }
-.enter-btn.show { opacity: 1; visibility: visible; }
-.enter-btn:hover { background: var(--gold); color: #000; }
-.enter-btn:focus-visible { outline: 1px solid var(--gold); outline-offset: 4px; }
+#room.show { opacity: 1; visibility: visible; }
+#room.out { opacity: 0; visibility: hidden; transition: opacity 1.8s ease, visibility 1.8s; }
+
+.floor {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 45%;
+  background: linear-gradient(to top, #0c0d11, transparent);
+}
+
+.hub {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  opacity: 0.06;
+  transition: opacity 2.6s ease;
+}
+.hub .core {
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--gold) 45%, transparent 72%);
+  box-shadow: 0 0 60px rgba(217, 180, 90, 0.7);
+}
+.hub .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 180, 90, 0.5);
+}
+.hub .r2 { inset: -35%; border-color: rgba(217, 180, 90, 0.2); }
+#room.lit .hub { opacity: 1; }
+
+.sconce {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(217, 180, 90, 0.22), transparent 65%);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.s1 { top: -70px; left: -70px; }
+.s2 { top: -70px; right: -70px; }
+.s3 { bottom: 8%; left: -90px; }
+.s4 { bottom: 8%; right: -90px; }
+#room.lit .s1 { opacity: 1; transition-delay: 0.4s; }
+#room.lit .s2 { opacity: 1; transition-delay: 0.9s; }
+#room.lit .s3 { opacity: 1; transition-delay: 1.4s; }
+#room.lit .s4 { opacity: 1; transition-delay: 1.9s; }
 
 /* ---------- Lobby ---------- */
 .lobby {
@@ -84,7 +205,6 @@ html, body {
 }
 body.open .lobby { opacity: 1; }
 
-/* Gallery floor grid and a soft ceiling beam */
 .lobby::before {
   content: "";
   position: fixed;
@@ -131,7 +251,6 @@ body.open .lobby { opacity: 1; }
 }
 @keyframes drift { 50% { transform: translateY(6px); } }
 
-/* Each project is an exhibit that lights up as you reach it */
 .exhibit {
   position: relative;
   min-height: 90vh;
@@ -210,7 +329,6 @@ body.open .lobby { opacity: 1; }
 .contact .big { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.3rem, 3vw, 2rem); }
 .foot { margin: 3rem 0 0; color: var(--mut); font-size: 0.85rem; }
 
-/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
