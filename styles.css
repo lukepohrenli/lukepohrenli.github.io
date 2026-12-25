@@ -3,6 +3,7 @@
   --fg: #e9e6df;
   --mut: #8e8a80;
   --gold: #d9b45a;
+  --cyan: #4fd3ff;
   --cream: #f2ead8;
   --line: rgba(217, 180, 90, 0.2);
   --L: 4200px; /* room length */
@@ -17,7 +18,7 @@ html, body {
   color: var(--fg);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.6;
-  overflow: hidden; /* the wheel walks the room instead of scrolling the page */
+  overflow: hidden;
 }
 
 html.has-cursor, html.has-cursor * { cursor: none !important; }
@@ -48,6 +49,7 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 #intro.warping { opacity: 0; visibility: hidden; transition: none; }
 #intro.gone { opacity: 0; visibility: hidden; pointer-events: none; }
 
+.typed-wrap { position: relative; display: inline-block; }
 .typed {
   margin: 0;
   max-width: 20ch;
@@ -69,6 +71,53 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 }
 @keyframes blink { 50% { opacity: 0; } }
 
+/* Looping click, sitting to the right of the text */
+.cursor-stage {
+  position: absolute;
+  right: -80px;
+  top: 58%;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+  pointer-events: none;
+}
+#intro.ready .cursor-stage { opacity: 1; }
+.pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 0 6px rgba(79, 211, 255, 0.6));
+  animation: point 3s ease-in-out infinite;
+}
+.pointer svg { width: 100%; height: 100%; }
+.ripple {
+  position: absolute;
+  left: -32px;
+  top: -32px;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 3s ease-out infinite;
+}
+@keyframes point {
+  0%   { transform: translate(-46px, -40px); opacity: 0; }
+  18%  { transform: translate(0, 0); opacity: 1; }
+  28%  { transform: translate(0, 0) scale(0.8); }
+  34%  { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+@keyframes ripple {
+  0%, 28% { transform: scale(0.2); opacity: 0; }
+  30%     { opacity: 0.9; }
+  60%     { transform: scale(1.8); opacity: 0; }
+  100%    { opacity: 0; }
+}
+
 .tap-hint {
   margin: 2.5rem 0 0;
   font-size: 0.8rem;
@@ -80,37 +129,33 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
   display: none;
 }
 #intro.ready .tap-hint { opacity: 1; }
-@media (hover: none), (pointer: coarse) { .tap-hint { display: block; } }
+@media (hover: none), (pointer: coarse) { .tap-hint { display: block; } .cursor-stage { display: none; } }
 
-/* ---------- Flashlight cursor ---------- */
-#light {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  background: radial-gradient(circle 240px at var(--x, 50%) var(--y, 50%),
-    rgba(255, 236, 200, 0.14), rgba(255, 236, 200, 0.04) 45%, transparent 70%);
-  opacity: 0;
-  transition: opacity 1.5s ease;
-}
-body.room-on #light { opacity: 1; }
-
-#cursor-dot {
+/* ---------- Reticle cursor ---------- */
+#cursor-ring {
   position: fixed;
   left: 0;
   top: 0;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: #fff3d6;
-  box-shadow: 0 0 14px #fff3d6, 0 0 30px var(--gold);
-  pointer-events: none;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
   z-index: 41;
+  color: var(--gold);
+  pointer-events: none;
   opacity: 0;
   transition: opacity 0.4s ease;
 }
-html.has-cursor #cursor-dot { opacity: 1; }
+html.has-cursor #cursor-ring { opacity: 1; }
+#cursor-ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.6));
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+#cursor-ring.hover { color: var(--cyan); }
+#cursor-ring.hover svg { transform: scale(1.2) rotate(45deg); }
+#cursor-ring.press svg { transform: scale(0.75); }
 
 #cursor-label {
   position: fixed;
@@ -130,6 +175,18 @@ html.has-cursor #cursor-dot { opacity: 1; }
   transition: opacity 0.4s ease;
 }
 #cursor-label.on { opacity: 1; }
+
+.burst {
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 1px solid var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 40;
+  transition: transform 0.7s ease-out, opacity 0.7s ease-out;
+}
 
 /* ---------- Hyperspace and flash ---------- */
 #warp {
@@ -163,7 +220,7 @@ html.has-cursor #cursor-dot { opacity: 1; }
   perspective: 1000px;
   perspective-origin: 50% 50%;
   pointer-events: none;
-  background: #020203;
+  background: #010102;
   opacity: 0;
   visibility: hidden;
   transition: opacity 1s ease, visibility 1s;
@@ -184,30 +241,113 @@ body.room-on #world { opacity: 1; visibility: visible; }
 .wall.back {
   left: -700px; top: -450px; width: 1400px; height: 900px;
   transform: translate3d(0, 0, -3600px);
-  background: radial-gradient(ellipse 60% 55% at 50% 40%, #17120b 0%, #08070a 55%, #030304 100%);
+  background: radial-gradient(ellipse 50% 45% at 50% 42%, #14100a 0%, #0a0907 50%, #040404 100%);
 }
 .wall.left {
   left: calc(var(--L) * -0.5); top: -450px; width: var(--L); height: 900px;
   transform: translate3d(-700px, 0, -1500px) rotateY(90deg);
-  background: linear-gradient(90deg, #040405, #0b0b0e 60%, #050506);
+  background: linear-gradient(90deg, #060607, #0a0a0b 60%, #030303);
 }
 .wall.right {
   left: calc(var(--L) * -0.5); top: -450px; width: var(--L); height: 900px;
   transform: translate3d(700px, 0, -1500px) rotateY(-90deg);
-  background: linear-gradient(270deg, #040405, #0b0b0e 60%, #050506);
+  background: linear-gradient(270deg, #060607, #0a0a0b 60%, #030303);
 }
+/* Concrete floor, dark, with light pools below each bulb */
 .wall.floor {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
   transform: translate3d(0, 450px, -1500px) rotateX(90deg);
-  background:
-    radial-gradient(ellipse 45% 30% at 50% 50%, rgba(217, 180, 90, 0.10), transparent 70%),
-    linear-gradient(to bottom, #0d0e12, #050506);
+  background: linear-gradient(to bottom, #15151a 0%, #0c0c0f 60%, #070708 100%);
 }
 .wall.ceiling {
   left: -700px; top: calc(var(--L) * -0.5); width: 1400px; height: var(--L);
   transform: translate3d(0, -450px, -1500px) rotateX(-90deg);
-  background: #040405;
+  background: #030303;
 }
+
+/* Hanging Edison bulb */
+.fixture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: translate3d(0, -440px, var(--z));
+}
+.cord {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 150px;
+  background: linear-gradient(#2a2620, #0b0a08);
+}
+.bulb {
+  position: absolute;
+  left: -30px;
+  top: 150px;
+  width: 60px;
+  height: 80px;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(circle at 50% 35%, #fffaf0 0%, #ffd98f 45%, #b8772b 100%);
+  opacity: 0.04;
+  transition: opacity 0.6s ease, box-shadow 1.2s ease;
+}
+.bulb::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 14px;
+  width: 26px;
+  height: 36px;
+  border: 2px solid rgba(110, 60, 15, 0.85);
+  border-top: none;
+  border-radius: 0 0 50% 50%;
+}
+.bulb::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: -10px;
+  width: 34px;
+  height: 14px;
+  background: #1a1510;
+  border-radius: 2px;
+}
+.fixture.on .bulb {
+  opacity: 1;
+  box-shadow: 0 0 50px 18px rgba(255, 190, 100, 0.5), 0 0 170px 70px rgba(255, 170, 80, 0.16);
+}
+/* The first bulb flickers before it settles on */
+.fixture.first.flicker .bulb { animation: flicker 1.7s linear forwards; }
+@keyframes flicker {
+  0%   { opacity: 0; }
+  7%   { opacity: 0.9; }
+  11%  { opacity: 0.1; }
+  19%  { opacity: 0.85; }
+  24%  { opacity: 0.2; }
+  31%  { opacity: 0.95; }
+  38%  { opacity: 0.35; }
+  46%  { opacity: 1; }
+  60%  { opacity: 0.8; }
+  72%  { opacity: 1; }
+  100% { opacity: 1; }
+}
+
+/* Light pool on the concrete below each bulb */
+.pool {
+  position: absolute;
+  left: 50%;
+  top: calc(3600px + var(--z));
+  width: 1100px;
+  height: 700px;
+  margin: -350px 0 0 -550px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 190, 110, 0.20), transparent 65%);
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.pool.on { opacity: 1; }
 
 .hub {
   position: absolute;
@@ -243,7 +383,7 @@ body.room-lit .hub { opacity: 1; }
   width: 520px;
   padding: 2rem;
   text-align: center;
-  background: rgba(5, 6, 8, 0.85);
+  background: rgba(5, 6, 8, 0.88);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -252,6 +392,7 @@ body.room-lit .hub { opacity: 1; }
   pointer-events: auto;
 }
 
+/* Ceiling spotlights on the side walls */
 .sconce {
   position: absolute;
   left: 50%;
@@ -260,7 +401,7 @@ body.room-lit .hub { opacity: 1; }
   height: 560px;
   margin: -280px 0 0 -280px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(217, 180, 90, 0.22), transparent 65%);
+  background: radial-gradient(circle, rgba(255, 190, 110, 0.14), transparent 65%);
   opacity: 0;
   transition: opacity 1.6s ease;
 }
@@ -345,13 +486,13 @@ body.room-lit .s-right { opacity: 1; transition-delay: 1.1s; }
 }
 body.open #site { opacity: 1; }
 
-.hud-top { position: absolute; left: 0; top: 0; padding: 2.2rem 2.6rem; }
-.hud-top h1 {
-  margin: 0.3rem 0 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  color: var(--cream);
+.hud-top { position: absolute; left: 0; top: 0; padding: 1.8rem 2.4rem; }
+.logo {
+  display: block;
+  height: 84px;
+  width: auto;
+  margin-bottom: 0.6rem;
+  filter: drop-shadow(0 0 14px rgba(0, 0, 0, 0.6));
 }
 .hud-bottom {
   position: absolute;
@@ -373,6 +514,7 @@ body.open #site { opacity: 1; }
   .painting.l { transform: translate3d(-684px, -20px, var(--z)) rotateY(90deg); }
   .end-panel { width: 340px; }
   .painting h2 { font-size: 1.6rem; }
+  .logo { height: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,10 +15,11 @@
   var cam = document.getElementById('cam');
   var site = document.getElementById('site');
   var year = document.getElementById('year');
-  var light = document.getElementById('light');
-  var dot = document.getElementById('cursor-dot');
+  var ring = document.getElementById('cursor-ring');
   var label = document.getElementById('cursor-label');
   var paintings = document.querySelectorAll('.painting');
+  var fixtures = document.querySelectorAll('.fixture');
+  var pools = document.querySelectorAll('.pool');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -63,6 +64,7 @@
 
   // ----- Cursor and camera state -----
   var mx = window.innerWidth / 2, my = window.innerHeight / 2;
+  var rx = mx, ry = my;
   var pointerSeen = false;
   var yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
   var camCur = 0, camTarget = 0;
@@ -73,19 +75,27 @@
     pointerSeen = true;
   }, { passive: true });
 
-  document.addEventListener('pointerdown', function (e) {
-    if (!started) return;
-    // Small burst of light where the click lands
-    var b = document.createElement('span');
-    b.className = 'burst';
-    b.style.cssText = 'position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border:1px solid #d9b45a;border-radius:50%;pointer-events:none;z-index:40;transition:transform .7s ease-out,opacity .7s ease-out;left:' + e.clientX + 'px;top:' + e.clientY + 'px';
-    document.body.appendChild(b);
-    requestAnimationFrame(function () {
-      b.style.transform = 'scale(6)';
-      b.style.opacity = '0';
-    });
-    setTimeout(function () { b.remove(); }, 800);
+  document.addEventListener('pointerover', function (e) {
+    var hot = e.target.closest && e.target.closest('a, button, [role="button"]');
+    ring.classList.toggle('hover', !!hot);
   });
+
+  document.addEventListener('pointerdown', function (e) {
+    ring.classList.add('press');
+    if (started) {
+      var b = document.createElement('span');
+      b.className = 'burst';
+      b.style.left = e.clientX + 'px';
+      b.style.top = e.clientY + 'px';
+      document.body.appendChild(b);
+      requestAnimationFrame(function () {
+        b.style.transform = 'scale(6)';
+        b.style.opacity = '0';
+      });
+      setTimeout(function () { b.remove(); }, 800);
+    }
+  });
+  document.addEventListener('pointerup', function () { ring.classList.remove('press'); });
 
   function setLabelVisible(on) {
     if (!finePointer) return;
@@ -126,14 +136,12 @@
   });
 
   // ----- Frame loop -----
-  function loop(now) {
-    // Flashlight and dot follow the pointer; label sits beside it
-    if (light) {
-      light.style.setProperty('--x', mx + 'px');
-      light.style.setProperty('--y', my + 'px');
-    }
-    if (dot) { dot.style.left = mx + 'px'; dot.style.top = my + 'px'; }
-    if (label) { label.style.left = (mx + 22) + 'px'; label.style.top = (my + 20) + 'px'; }
+  function loop() {
+    // Reticle trails the pointer slightly; label sits beside it
+    rx += (mx - rx) * 0.25;
+    ry += (my - ry) * 0.25;
+    if (ring) { ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; }
+    if (label) { label.style.left = (mx + 30) + 'px'; label.style.top = (my + 24) + 'px'; }
 
     // Mouse steers where you look
     if (finePointer && pointerSeen && body.classList.contains('open')) {
@@ -155,7 +163,7 @@
     // Paintings brighten as they come up in front of you
     for (var i = 0; i < paintings.length; i++) {
       var z = parseFloat(paintings[i].getAttribute('data-z')) + camCur;
-      var lit = clamp(1 - Math.abs(z + 380) / 800, 0.14, 1);
+      var lit = clamp(1 - Math.abs(z + 380) / 800, 0.12, 1);
       paintings[i].style.opacity = (0.25 + 0.75 * lit).toFixed(2);
     }
 
@@ -233,6 +241,21 @@
     setLabelVisible(false);
   }
 
+  // Lights come on one after another once the first bulb has settled
+  function lightEverything() {
+    body.classList.add('room-lit');
+    for (var i = 1; i < fixtures.length; i++) {
+      (function (f, delay) {
+        setTimeout(function () { f.classList.add('on'); }, delay);
+      })(fixtures[i], 300 + i * 350);
+    }
+    for (var p = 0; p < pools.length; p++) {
+      (function (pool, delay) {
+        setTimeout(function () { pool.classList.add('on'); }, delay);
+      })(pools[p], 600 + p * 350);
+    }
+  }
+
   function startEntrance() {
     if (started) return;
     started = true;
@@ -241,7 +264,10 @@
 
     if (reduceMotion) {
       intro.classList.add('gone');
-      body.classList.add('room-on', 'room-lit');
+      body.classList.add('room-on');
+      fixtures.forEach(function (f) { f.classList.add('on'); });
+      pools.forEach(function (p) { p.classList.add('on'); });
+      body.classList.add('room-lit');
       finish();
       return;
     }
@@ -252,8 +278,14 @@
       intro.classList.add('gone');
       body.classList.add('room-on');
       camTarget = WALK_IN; // you walk in a little
-      setTimeout(function () { body.classList.add('room-lit'); }, 900);
-      setTimeout(finish, 4000);
+
+      // The first bulb flickers on, then everything else follows
+      var first = fixtures[0];
+      setTimeout(function () {
+        first.classList.add('on', 'flicker');
+      }, 500);
+      setTimeout(lightEverything, 2400);
+      setTimeout(finish, 5600);
     });
   }
 

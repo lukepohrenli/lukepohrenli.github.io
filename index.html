@@ -11,7 +11,16 @@
 
   <!-- Entrance: typed welcome. Click to speed it up, click again to enter -->
   <div id="intro" role="button" tabindex="0" aria-label="Enter the portfolio">
-    <p id="typed" class="typed" aria-live="polite"></p>
+    <div class="typed-wrap">
+      <p id="typed" class="typed" aria-live="polite"></p>
+      <!-- Looping click beside the text -->
+      <div class="cursor-stage" aria-hidden="true">
+        <div class="pointer">
+          <svg viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11 21 L14 19.8 L11.2 13.5 L18 13.5 Z" fill="#dff6ff" stroke="#4fd3ff" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="ripple"></span>
+      </div>
+    </div>
     <p class="tap-hint">Tap to enter</p>
   </div>
 
@@ -19,7 +28,7 @@
   <canvas id="warp" aria-hidden="true"></canvas>
   <div id="flash" aria-hidden="true"></div>
 
-  <!-- First-person room: the scroll wheel walks you through it -->
+  <!-- First-person room: dark until the bulb flickers on -->
   <div id="world" aria-hidden="true">
     <div id="cam">
 
@@ -33,10 +42,21 @@
       </div>
       <div class="wall left"><span class="sconce s-left"></span></div>
       <div class="wall right"><span class="sconce s-right"></span></div>
-      <div class="wall floor"></div>
+      <div class="wall floor">
+        <span class="pool" style="--z:-400px"></span>
+        <span class="pool" style="--z:-1300px"></span>
+        <span class="pool" style="--z:-2200px"></span>
+        <span class="pool" style="--z:-3000px"></span>
+      </div>
       <div class="wall ceiling"></div>
 
-      <!-- Projects hang on the walls as paintings -->
+      <!-- Hanging Edison bulbs: the first one flickers on -->
+      <div class="fixture first" style="--z:-400px"><span class="cord"></span><span class="bulb"></span></div>
+      <div class="fixture" style="--z:-1300px"><span class="cord"></span><span class="bulb"></span></div>
+      <div class="fixture" style="--z:-2200px"><span class="cord"></span><span class="bulb"></span></div>
+      <div class="fixture" style="--z:-3000px"><span class="cord"></span><span class="bulb"></span></div>
+
+      <!-- Projects hang on the side walls as paintings -->
       <a class="painting l" href="#" data-z="-600" style="--z:-600px">
         <span class="kind">Full-stack · Aulick Industries</span>
         <h2>Fab Parts Ordering</h2>
@@ -59,13 +79,14 @@
     </div>
   </div>
 
-  <!-- Screen overlay and text for screen readers -->
+  <!-- Screen overlay -->
   <main id="site" aria-hidden="true">
     <div class="hud-top">
+      <img class="logo" src="images/logo.png" alt="LP monogram">
       <p class="eyebrow">Personal portfolio</p>
-      <h1>Luke Poh</h1>
     </div>
     <p class="hud-bottom">Scroll to walk the room · Click a painting</p>
+    <h1 class="sr-only">Luke Poh</h1>
     <ul class="sr-only">
       <li><a href="#">Fab Parts Ordering</a></li>
       <li><a href="#">ClearDollar</a></li>
@@ -74,9 +95,14 @@
     </ul>
   </main>
 
-  <!-- Flashlight cursor -->
-  <div id="light" aria-hidden="true"></div>
-  <div id="cursor-dot" aria-hidden="true"></div>
+  <!-- Gold targeting reticle as the cursor -->
+  <div id="cursor-ring" aria-hidden="true">
+    <svg viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="16" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <circle cx="32" cy="32" r="3" fill="currentColor"/>
+      <path d="M32 4v12M32 48v12M4 32h12M48 32h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
   <div id="cursor-label" aria-hidden="true">Click to enter</div>
 
   <script src="script.js"></script>
