@@ -452,11 +452,12 @@ body.open .stage-dim { opacity: 1; }
   top: 0;
   bottom: 0;
   margin: 0 auto;
-  max-width: 1000px;
-  padding: 0 9vw;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  max-width: 1240px;
+  padding: 0 7vw;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 4vw;
+  align-items: center;
   opacity: 0;
   transform: translateY(40px);
   transition: opacity 0.9s ease, transform 0.9s ease;
@@ -579,4 +580,66 @@ body.open .stage-dim { opacity: 1; }
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
+}
+
+/* ---------- Project pane: description on the side, glass pane with the work ---------- */
+.scene.solo { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+.copy { position: relative; }
+.pane {
+  position: relative;
+  margin: 0;
+  padding: 14px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(217, 180, 90, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  transform-origin: left center;
+  transform: perspective(1600px) rotateY(-16deg) translateX(-6%) scale(0.94);
+  transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.scene.before .pane {
+  transform-origin: right center;
+  transform: perspective(1600px) rotateY(16deg) translateX(6%) scale(0.94);
+}
+.scene.active .pane { transform: perspective(1600px) rotateY(0deg) translateX(0) scale(1); }
+.frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #0b0c0f;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.frame img, .frame video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.frame .ph {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.pane figcaption {
+  margin-top: 12px;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+@media (max-width: 760px) {
+  .scene { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; padding: 84px 6vw 0; align-content: center; }
+  .pane { transform: perspective(1600px) rotateY(0) scale(0.97); }
+  .scene.before .pane { transform: perspective(1600px) rotateY(0) scale(0.97); }
+  .num { font-size: 3.6rem; }
 }

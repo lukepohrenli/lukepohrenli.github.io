@@ -49,42 +49,72 @@
     <p class="tb-desc">Personal portfolio</p>
   </header>
 
-  <!-- The set: one project at a time -->
+  <!-- The set: one project at a time. Description on the side, the work sits in a glass pane -->
   <main id="site" aria-hidden="true">
     <h1 class="sr-only">Luke Poh</h1>
 
     <section class="scene" aria-label="Project 1 of 4">
-      <p class="num">01</p>
-      <p class="kind">Full-stack · Aulick Industries</p>
-      <h2>Fab Parts Ordering</h2>
-      <p class="desc">A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
-      <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      <div class="copy">
+        <p class="num">01</p>
+        <p class="kind">Full-stack · Aulick Industries</p>
+        <h2>Fab Parts Ordering</h2>
+        <p class="desc">A full-stack web app for ordering fabricated parts, built as a capstone and internship project.</p>
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="pane">
+        <div class="frame">
+          <span class="ph">Screenshot · fpo.jpg</span>
+          <!-- For a scroll recording, swap the img for: <video src="images/projects/fpo.mp4" autoplay muted loop playsinline></video> -->
+          <img src="images/projects/fpo.jpg" alt="Fab Parts Ordering" onerror="this.remove()">
+        </div>
+        <figcaption>Fab Parts Ordering</figcaption>
+      </figure>
     </section>
 
     <section class="scene" aria-label="Project 2 of 4">
-      <p class="num">02</p>
-      <p class="kind">Full-stack · Client work</p>
-      <h2>ClearDollar</h2>
-      <p class="desc">A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
-      <ul class="tags">
-        <li>React</li><li>TypeScript</li><li>C#</li><li>.NET</li><li>SQL Server</li>
-      </ul>
-      <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      <div class="copy">
+        <p class="num">02</p>
+        <p class="kind">Full-stack · Client work</p>
+        <h2>ClearDollar</h2>
+        <p class="desc">A web application built with React, TypeScript, C#, .NET and SQL Server.</p>
+        <ul class="tags"><li>React</li><li>TypeScript</li><li>C#</li><li>.NET</li><li>SQL Server</li></ul>
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="pane">
+        <div class="frame">
+          <span class="ph">Screenshot · clear-dollar.jpg</span>
+          <img src="images/projects/clear-dollar.jpg" alt="ClearDollar" onerror="this.remove()">
+        </div>
+        <figcaption>ClearDollar</figcaption>
+      </figure>
     </section>
 
     <section class="scene" aria-label="Project 3 of 4">
-      <p class="num">03</p>
-      <p class="kind">Next project</p>
-      <h2>Coming soon</h2>
-      <p class="desc">The next piece goes here.</p>
+      <div class="copy">
+        <p class="num">03</p>
+        <p class="kind">Website · Nichi Electric</p>
+        <h2>Nichi Electric</h2>
+        <p class="desc">A dark, scroll-driven site for a lighting consultancy in Kuala Lumpur, with a colour-temperature guide and English, Malay and Chinese versions.</p>
+        <ul class="tags"><li>GSAP</li><li>Lenis</li><li>Multilingual</li></ul>
+        <a class="link" href="#">View project <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="pane">
+        <div class="frame">
+          <span class="ph">Screenshot · nichi-electric.jpg</span>
+          <img src="images/projects/nichi-electric.jpg" alt="Nichi Electric website" onerror="this.remove()">
+        </div>
+        <figcaption>Nichi Electric website</figcaption>
+      </figure>
     </section>
 
-    <section class="scene" aria-label="Contact">
-      <p class="num">04</p>
-      <p class="kind">Get in touch</p>
-      <h2>Let's talk</h2>
-      <!-- Replace with your email address -->
-      <a class="link big" href="mailto:you@example.com">you@example.com</a>
+    <section class="scene solo" aria-label="Contact">
+      <div class="copy">
+        <p class="num">04</p>
+        <p class="kind">Get in touch</p>
+        <h2>Let's talk</h2>
+        <!-- Replace with your email address -->
+        <a class="link big" href="mailto:you@example.com">you@example.com</a>
+      </div>
     </section>
 
     <nav class="progress" aria-label="Choose a project">
