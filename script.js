@@ -1,10 +1,11 @@
 (function () {
   var TEXT = "Welcome Stranger, This is Luke Poh's personal portfolio";
-  var CHAR_MS = 130;   // time per letter
-  var PAUSE_MS = 1400; // pause after "Welcome Stranger," only
-  var FLOW_MS = 110;   // gap between the other words
-  var DOLLY_MS = 3800; // how long the walk-in takes
-  var DOLLY_FROM = -240;
+  var CHAR_MS = 130;     // time per letter
+  var FAST_MS = 25;      // time per letter after a click
+  var PAUSE_MS = 1400;   // pause after "Welcome Stranger," only
+  var FLOW_MS = 110;     // gap between the other words
+  var WALK_IN = 260;     // how far the entrance walks you in
+  var MAX_WALK = 3150;   // stops just short of the back wall
 
   var body = document.body;
   var intro = document.getElementById('intro');
@@ -14,48 +15,57 @@
   var cam = document.getElementById('cam');
   var site = document.getElementById('site');
   var year = document.getElementById('year');
-  var ring = document.getElementById('cursor-ring');
+  var light = document.getElementById('light');
   var dot = document.getElementById('cursor-dot');
   var label = document.getElementById('cursor-label');
+  var paintings = document.querySelectorAll('.painting');
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var started = false;
+  var typingDone = false;
+  var fastForward = false;
 
   if (year) year.textContent = new Date().getFullYear();
   if (finePointer) document.documentElement.classList.add('has-cursor');
 
-  // ----- Typewriter -----
+  // ----- Typewriter (click to speed up) -----
+  function typeDone() {
+    typingDone = true;
+    intro.classList.add('ready');
+  }
+
   if (reduceMotion) {
     typed.textContent = TEXT;
-    intro.classList.add('ready');
+    typeDone();
   } else {
     var words = TEXT.split(' ');
     var wi = 0, ci = 0, out = '';
     var tick = function () {
-      if (wi >= words.length) { intro.classList.add('ready'); return; }
+      if (wi >= words.length) { typeDone(); return; }
       var w = words[wi];
       if (ci < w.length) {
         out += w.charAt(ci);
         ci++;
         typed.textContent = out;
-        setTimeout(tick, CHAR_MS);
+        setTimeout(tick, fastForward ? FAST_MS : CHAR_MS);
       } else {
-        var pauseAfter = w.charAt(w.length - 1) === ',';
+        var pauseAfter = !fastForward && w.charAt(w.length - 1) === ',';
         wi++;
         ci = 0;
         if (wi < words.length) out += ' ';
         typed.textContent = out;
-        setTimeout(tick, pauseAfter ? PAUSE_MS : FLOW_MS);
+        setTimeout(tick, pauseAfter ? PAUSE_MS : (fastForward ? 0 : FLOW_MS));
       }
     };
     setTimeout(tick, 700);
   }
 
-  // ----- Custom cursor -----
+  // ----- Cursor and camera state -----
   var mx = window.innerWidth / 2, my = window.innerHeight / 2;
-  var rx = mx, ry = my;
   var pointerSeen = false;
+  var yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
+  var camCur = 0, camTarget = 0;
 
   document.addEventListener('pointermove', function (e) {
     mx = e.clientX;
@@ -63,68 +73,92 @@
     pointerSeen = true;
   }, { passive: true });
 
-  document.addEventListener('pointerover', function (e) {
-    var hot = e.target.closest && e.target.closest('a, button, [role="button"]');
-    ring.classList.toggle('hover', !!hot);
-  });
-
   document.addEventListener('pointerdown', function (e) {
-    ring.classList.add('press');
+    if (!started) return;
+    // Small burst of light where the click lands
     var b = document.createElement('span');
     b.className = 'burst';
-    b.style.left = e.clientX + 'px';
-    b.style.top = e.clientY + 'px';
+    b.style.cssText = 'position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border:1px solid #d9b45a;border-radius:50%;pointer-events:none;z-index:40;transition:transform .7s ease-out,opacity .7s ease-out;left:' + e.clientX + 'px;top:' + e.clientY + 'px';
     document.body.appendChild(b);
+    requestAnimationFrame(function () {
+      b.style.transform = 'scale(6)';
+      b.style.opacity = '0';
+    });
     setTimeout(function () { b.remove(); }, 800);
   });
-  document.addEventListener('pointerup', function () { ring.classList.remove('press'); });
 
   function setLabelVisible(on) {
     if (!finePointer) return;
     label.classList.toggle('on', on);
   }
 
-  // ----- Look around and walk forward -----
-  var yaw = 0, pitch = 0, tYaw = 0, tPitch = 0;
-  var dollyStart = 0;
-  var entranceZ = reduceMotion ? 0 : DOLLY_FROM;
-  var scrollZ = 0;
+  // ----- Walk through the room with the wheel, touch or keys -----
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-  function onScroll() {
-    scrollZ = Math.min(window.scrollY * 0.15, 240);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('wheel', function (e) {
+    if (!body.classList.contains('open')) return;
+    e.preventDefault();
+    camTarget = clamp(camTarget + e.deltaY * 0.6, 0, MAX_WALK);
+  }, { passive: false });
 
+  var touchY = null;
+  window.addEventListener('touchstart', function (e) {
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (!body.classList.contains('open') || touchY === null) return;
+    var y = e.touches[0].clientY;
+    camTarget = clamp(camTarget + (touchY - y) * 1.4, 0, MAX_WALK);
+    touchY = y;
+    e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('touchend', function () { touchY = null; });
+
+  window.addEventListener('keydown', function (e) {
+    if (!body.classList.contains('open')) return;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      camTarget = clamp(camTarget + 300, 0, MAX_WALK);
+      e.preventDefault();
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      camTarget = clamp(camTarget - 300, 0, MAX_WALK);
+      e.preventDefault();
+    }
+  });
+
+  // ----- Frame loop -----
   function loop(now) {
-    // Cursor: the ring trails the pointer, the dot and label sit on it
-    rx += (mx - rx) * 0.2;
-    ry += (my - ry) * 0.2;
-    ring.style.left = rx + 'px';
-    ring.style.top = ry + 'px';
-    dot.style.left = mx + 'px';
-    dot.style.top = my + 'px';
-    label.style.left = (mx + 22) + 'px';
-    label.style.top = (my + 20) + 'px';
+    // Flashlight and dot follow the pointer; label sits beside it
+    if (light) {
+      light.style.setProperty('--x', mx + 'px');
+      light.style.setProperty('--y', my + 'px');
+    }
+    if (dot) { dot.style.left = mx + 'px'; dot.style.top = my + 'px'; }
+    if (label) { label.style.left = (mx + 22) + 'px'; label.style.top = (my + 20) + 'px'; }
 
-    // Camera: mouse steers the view, the walk-in and scrolling move it forward
-    if (finePointer && pointerSeen) {
+    // Mouse steers where you look
+    if (finePointer && pointerSeen && body.classList.contains('open')) {
       tYaw = ((mx / window.innerWidth) - 0.5) * 22;
       tPitch = -((my / window.innerHeight) - 0.5) * 12;
     }
     yaw += (tYaw - yaw) * 0.06;
     pitch += (tPitch - pitch) * 0.06;
 
-    if (dollyStart) {
-      var t = Math.min((now - dollyStart) / DOLLY_MS, 1);
-      var eased = 1 - Math.pow(1 - t, 3);
-      entranceZ = DOLLY_FROM * (1 - eased);
-    }
+    // Camera glides toward its target
+    camCur += (camTarget - camCur) * 0.08;
 
     if (cam) {
       cam.style.transform =
-        'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg) translateZ(' +
-        (entranceZ + scrollZ).toFixed(1) + 'px)';
+        'rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + yaw.toFixed(2) + 'deg) translate3d(0,0,' +
+        camCur.toFixed(1) + 'px)';
     }
+
+    // Paintings brighten as they come up in front of you
+    for (var i = 0; i < paintings.length; i++) {
+      var z = parseFloat(paintings[i].getAttribute('data-z')) + camCur;
+      var lit = clamp(1 - Math.abs(z + 380) / 800, 0.14, 1);
+      paintings[i].style.opacity = (0.25 + 0.75 * lit).toFixed(2);
+    }
+
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
@@ -192,10 +226,9 @@
     requestAnimationFrame(frame);
   }
 
-  // ----- Entrance sequence -----
+  // ----- Entrance -----
   function finish() {
     body.classList.add('open');
-    intro.classList.add('gone');
     site.removeAttribute('aria-hidden');
     setLabelVisible(false);
   }
@@ -204,52 +237,47 @@
     if (started) return;
     started = true;
     setLabelVisible(false);
-    body.classList.add('warping');
     intro.classList.add('warping');
 
     if (reduceMotion) {
+      intro.classList.add('gone');
       body.classList.add('room-on', 'room-lit');
       finish();
       return;
     }
 
     warp(2800, function () {
-      body.classList.remove('warping');
       flash.classList.add('on');
       setTimeout(function () { flash.classList.remove('on'); }, 60);
-
       intro.classList.add('gone');
       body.classList.add('room-on');
-      dollyStart = performance.now();
+      camTarget = WALK_IN; // you walk in a little
       setTimeout(function () { body.classList.add('room-lit'); }, 900);
-      setTimeout(finish, DOLLY_MS + 400);
+      setTimeout(finish, 4000);
     });
   }
 
-  intro.addEventListener('click', startEntrance);
+  // Click during typing speeds it up; click after it finishes enters
+  function onActivate() {
+    if (started) return;
+    if (!typingDone) {
+      fastForward = true;
+      return;
+    }
+    startEntrance();
+  }
+
+  intro.addEventListener('click', onActivate);
   intro.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      startEntrance();
+      onActivate();
     }
   });
 
-  // Show the "Click to enter" label beside the cursor while the intro waits
+  // "Click to enter" label beside the cursor while the intro waits
   var checkLabel = setInterval(function () {
     if (started) { clearInterval(checkLabel); return; }
-    setLabelVisible(intro.classList.contains('ready'));
+    setLabelVisible(typingDone);
   }, 200);
-
-  // ----- Light each exhibit as it reaches the middle of the screen -----
-  var exhibits = document.querySelectorAll('.exhibit');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        en.target.classList.toggle('lit', en.isIntersecting);
-      });
-    }, { threshold: 0.4 });
-    exhibits.forEach(function (el) { io.observe(el); });
-  } else {
-    exhibits.forEach(function (el) { el.classList.add('lit'); });
-  }
 })();
