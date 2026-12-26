@@ -209,9 +209,10 @@ const ledTex = canvasTexture(2048, 1024, (g, w, h) => {
   g.fillText('LUKE POH', w / 2, h * 0.36);
   g.shadowBlur = 0;
   g.fillStyle = '#d9d2c4';
-  g.font = '400 44px Arial, sans-serif';
+  g.font = '400 60px Arial, sans-serif';
   g.fillText('Cybersecurity Engineering & Architectural Lighting', w / 2, h * 0.7);
-  g.fillText('Building interactive systems, hardware security, and digital experiences.', w / 2, h * 0.83);
+  g.fillText('Building interactive systems, hardware security,', w / 2, h * 0.8);
+  g.fillText('and digital experiences.', w / 2, h * 0.9);
 });
 const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
 const led = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), ledMat);
@@ -374,7 +375,10 @@ gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
   });
   scene.add(model);
 }, undefined, (err) => console.error('Centrepiece model failed to load', err));
-const caseSpot = overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
+const caseSpot = overheadSpot(CASE_X, CASE_Z, caseTop + CASE_H * 0.5);
+caseSpot.angle = 0.6;      // wider cone so the whole model is lit
+caseSpot.penumbra = 0.9;
+caseSpot.distance = 22;
 const caseCan = new THREE.Mesh(
   new THREE.CylinderGeometry(0.16, 0.16, 0.08, 20),
   new THREE.MeshStandardMaterial({ color: 0x0d0c0b, roughness: 0.6 })
