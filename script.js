@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ----- Projects: one list drives the wall, the list view and the detail view -----
 const PROJECTS = [
@@ -26,8 +27,8 @@ const FRAME_Y = 2.6;          // centre height of the works
 const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
 const TEXT_A = 0;             // the name and bio sit at angle 0
-const START_A = -0.1;         // camera starts here, nearer the first works
-const START_LOOK_A = 0.55;
+const START_A = -0.4;         // camera starts here, nearer the first works
+const START_LOOK_A = 0.45;
 const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
 const CONTACT_A = STEP * (N + 1);
 
@@ -288,6 +289,8 @@ scene.add(bulbLight);
 // Ceiling beams radiating from the centre
 for (let k = 0; k < 12; k++) {
   const th = (k / 12) * Math.PI * 2;
+  const nearWork = WORK_A.some((a) => Math.abs(Math.atan2(Math.sin(th - a), Math.cos(th - a))) < 0.2);
+  if (nearWork) continue;
   const beam = new THREE.Mesh(
     new THREE.BoxGeometry(0.45, 0.5, R - 1),
     new THREE.MeshStandardMaterial({ color: 0x1c1e22, roughness: 0.8 })
@@ -326,7 +329,7 @@ function overheadSpot(x, z, topY) {
 }
 
 // Centrepiece: a robotic suit in a glass case, in the middle of the rotunda
-const CASE_X = 4.05, CASE_Z = 21.8;   // left foreground of the entrance view
+const CASE_X = -2.94, CASE_Z = 21.3;  // left foreground of the entrance view
 const caseTop = pedestal(CASE_X, CASE_Z, 2.6, 2.6, 0.35);
 const CASE_H = 4.8;
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.6 });
@@ -344,6 +347,8 @@ cap.position.set(CASE_X, caseTop + CASE_H, CASE_Z);
 scene.add(cap);
 
 // The centrepiece model, scaled to fill the glass case and sitting on the pedestal
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const gltfLoader = new GLTFLoader();
 const draco = new DRACOLoader();
 draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
@@ -356,6 +361,12 @@ gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
   model.scale.setScalar(k);
   const c = box.getCenter(new THREE.Vector3()).multiplyScalar(k);
   model.position.set(CASE_X - c.x, caseTop - box.min.y * k, CASE_Z - c.z);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      if (m.isMeshStandardMaterial) { m.envMap = envTex; m.envMapIntensity = 1; m.needsUpdate = true; }
+    });
+  });
   scene.add(model);
 }, undefined, (err) => console.error('Centrepiece model failed to load', err));
 overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
