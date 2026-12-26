@@ -354,8 +354,10 @@ const gltfLoader = new GLTFLoader();
 const draco = new DRACOLoader();
 draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
 gltfLoader.setDRACOLoader(draco);
+let modelObj = null;
 gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
   const model = gltf.scene;
+  modelObj = model;
   // Turn the model to face outward, toward the works and the camera's track
   model.rotation.y = Math.atan2(CASE_X, CASE_Z) + Math.PI;
   const box = new THREE.Box3().setFromObject(model);
@@ -570,7 +572,8 @@ function pointerToNdc(e) {
 canvas.addEventListener('pointermove', (e) => {
   if (!started || zoomActive || detailIndex >= 0) return;
   pointerToNdc(e);
-  canvas.style.cursor = ray.intersectObjects(pictures, false).length ? 'pointer' : 'default';
+  if (dragging) return;
+  canvas.style.cursor = ray.intersectObjects(pictures, false).length ? 'pointer' : (overModel(e) ? 'grab' : 'default');
 });
 canvas.addEventListener('click', (e) => {
   if (!started || zoomActive || detailIndex >= 0 || body.classList.contains('list-on') || body.classList.contains('contact-on')) return;
@@ -579,6 +582,32 @@ canvas.addEventListener('click', (e) => {
   if (!hit) return;
   if (hit.object.userData.action === 'contact') openContact();
   else zoomTo(hit.object.userData.index);
+});
+
+// Drag the model sideways to turn it
+let dragging = false;
+let dragLastX = 0;
+function overModel(e) {
+  if (!modelObj) return false;
+  pointerToNdc(e);
+  return ray.intersectObject(modelObj, true).length > 0;
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (!started || zoomActive || detailIndex >= 0 || body.classList.contains('list-on') || body.classList.contains('contact-on')) return;
+  if (!overModel(e)) return;
+  dragging = true;
+  dragLastX = e.clientX;
+  canvas.style.cursor = 'grabbing';
+});
+window.addEventListener('pointermove', (e) => {
+  if (!dragging || !modelObj) return;
+  modelObj.rotation.y += (e.clientX - dragLastX) * 0.01;
+  dragLastX = e.clientX;
+});
+window.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  canvas.style.cursor = 'default';
 });
 
 window.addEventListener('keydown', (e) => {
