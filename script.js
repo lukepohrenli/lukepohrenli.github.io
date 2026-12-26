@@ -319,13 +319,14 @@ function pedestal(x, z, w, d, h) {
 }
 
 function overheadSpot(x, z, topY) {
-  const spot = new THREE.SpotLight(0xffe9cf, 30, 20, 0.45, 0.7, 1.2);
+  const spot = new THREE.SpotLight(0xffe9cf, 0, 20, 0.45, 0.7, 1.2);
   spot.position.set(x, WALL_H - 0.6, z);
   const target = new THREE.Object3D();
   target.position.set(x, topY, z);
   scene.add(target);
   spot.target = target;
   scene.add(spot);
+  return spot;
 }
 
 // Centrepiece: a robotic suit in a glass case, in the middle of the rotunda
@@ -369,7 +370,17 @@ gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
   });
   scene.add(model);
 }, undefined, (err) => console.error('Centrepiece model failed to load', err));
-overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
+const caseSpot = overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
+const caseCan = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.16, 0.16, 0.08, 20),
+  new THREE.MeshStandardMaterial({ color: 0x0d0c0b, roughness: 0.6 })
+);
+caseCan.position.set(CASE_X, WALL_H - 0.04, CASE_Z);
+const caseLensMat = new THREE.MeshBasicMaterial({ color: 0xfff0dc, transparent: true, opacity: 0, toneMapped: false });
+const caseLens = new THREE.Mesh(new THREE.CircleGeometry(0.14, 20), caseLensMat);
+caseLens.rotation.x = Math.PI / 2;
+caseLens.position.set(CASE_X, WALL_H - 0.085, CASE_Z);
+scene.add(caseCan, caseLens);
 
 // ----- Camera: two splines, one for position and one for the look target -----
 const camCurve = new THREE.CatmullRomCurve3(CAM_A.map((a) => pos(a, CAM_R, CAM_Y)), false, 'centripetal');
@@ -649,6 +660,8 @@ function runEntrance() {
     if (k === wallLights.length - 1) tl.to(contactMat, { opacity: 1, duration: 1.2 }, at + 0.5);
   });
   const end = 1.4 + wallLights.length * 0.4;
+  tl.to(caseSpot, { intensity: 30, duration: 0.8, ease: 'power1.out' }, end - 0.3);
+  tl.to(caseLensMat, { opacity: 1, duration: 0.5 }, end - 0.3);
   tl.to(bulbLight, { intensity: 0, duration: 1.2 }, end);
   tl.to([bulbMat, bulbGlassMat], { opacity: 0, duration: 0.8 }, end + 0.5);
   tl.call(() => { bulbGroup.visible = false; }, null, end + 1.5);
@@ -660,6 +673,8 @@ function setFinalLights() {
   wallLights.forEach((L) => { L.spot.intensity = L.level; L.lensMat.opacity = 1; });
   ledMat.opacity = 1;
   contactMat.opacity = 1;
+  caseSpot.intensity = 30;
+  caseLensMat.opacity = 1;
   bulbMat.opacity = 0;
   bulbGroup.visible = false;
   bulbGlassMat.emissiveIntensity = 0.02;
