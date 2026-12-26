@@ -28,7 +28,7 @@ const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
 const TEXT_A = 0;             // the name and bio sit at angle 0
 const START_A = -0.4;         // camera starts here, nearer the first works
-const START_LOOK_A = 0.45;
+const START_LOOK_A = 0.15;   // look toward the name and bio on the wall at angle 0
 const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
 const CONTACT_A = STEP * (N + 1);
 
