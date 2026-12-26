@@ -19,12 +19,12 @@ const N = PROJECTS.length;
 const R = 28;                 // wall radius
 const WALL_H = 9;             // ceiling height
 const CAM_Y = 2.4;            // camera height
-const CAM_R = 22.8;           // camera track radius, inside the wall (matches the start point x -18, z 14)
+const CAM_R = 24;             // camera track radius, inside the wall, close to the works
 const FRAME_Y = 2.6;          // centre height of the works
 const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
 const TEXT_A = 0;             // the name and bio sit at angle 0
-const START_A = -0.9;         // camera starts here, looking obliquely along the wall
+const START_A = -0.4;         // camera starts here, nearer the first works
 const START_LOOK_A = 0.45;
 const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
 const CONTACT_A = STEP * (N + 1);
@@ -323,73 +323,71 @@ function overheadSpot(x, z, topY) {
   scene.add(spot);
 }
 
-// 1. Low-profile concept car
-const CAR_X = -4.2, CAR_Z = -1.0;
-const carTop = pedestal(CAR_X, CAR_Z, 4.6, 2.6, 0.5);
-const carProfile = [[-1.7, 0.25], [1.75, 0.25], [1.82, 0.36], [1.2, 0.44], [0.45, 0.8], [-0.55, 0.82], [-1.2, 0.5], [-1.7, 0.45]]
-  .map(([x, y]) => new THREE.Vector2(x, y));
-const carGeo = new THREE.ExtrudeGeometry(new THREE.Shape(carProfile), {
-  depth: 1.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, steps: 1
-});
-carGeo.translate(0, 0, -0.6);
-const car = new THREE.Group();
-const carBody = new THREE.Mesh(carGeo, new THREE.MeshStandardMaterial({ color: 0x0f1012, roughness: 0.35, metalness: 0.6 }));
-const carEdges = new THREE.LineSegments(
-  new THREE.EdgesGeometry(carGeo, 25),
-  new THREE.LineBasicMaterial({ color: 0xc9a45c, transparent: true, opacity: 0.6 })
-);
-car.add(carBody, carEdges);
-const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.25, 24);
-const wheelMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.8 });
-[[-1.1, 0.62], [-1.1, -0.62], [1.1, 0.62], [1.1, -0.62]].forEach(([x, z]) => {
-  const wheel = new THREE.Mesh(wheelGeo, wheelMat);
-  wheel.rotation.x = Math.PI / 2;
-  wheel.position.set(x, 0.3, z);
-  car.add(wheel);
-});
-car.position.set(CAR_X, carTop, CAR_Z);
-car.rotation.y = 0.6;
-scene.add(car);
-overheadSpot(CAR_X, CAR_Z, carTop + 0.6);
-
-// 2. Exoskeleton frame in a tall glass case
-const CASE_X = 4.0, CASE_Z = 1.2;
-const caseTop = pedestal(CASE_X, CASE_Z, 1.8, 1.8, 0.35);
+// Centrepiece: a robotic suit in a glass case, in the middle of the rotunda
+const CASE_X = 0, CASE_Z = 0;
+const caseTop = pedestal(CASE_X, CASE_Z, 2.6, 2.6, 0.35);
+const CASE_H = 4.8;
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.6 });
-const glass = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.4, 1.5), glassMat);
-glass.position.set(CASE_X, caseTop + 1.7, CASE_Z);
+const glass = new THREE.Mesh(new THREE.BoxGeometry(2.2, CASE_H, 2.2), glassMat);
+glass.position.set(CASE_X, caseTop + CASE_H / 2, CASE_Z);
 scene.add(glass);
-const postGeo = new THREE.CylinderGeometry(0.025, 0.025, 3.4, 8);
-[[-0.75, -0.75], [-0.75, 0.75], [0.75, -0.75], [0.75, 0.75]].forEach(([dx, dz]) => {
+const postGeo = new THREE.CylinderGeometry(0.03, 0.03, CASE_H, 8);
+[[-1.1, -1.1], [-1.1, 1.1], [1.1, -1.1], [1.1, 1.1]].forEach(([dx, dz]) => {
   const post = new THREE.Mesh(postGeo, exhibitMetal);
-  post.position.set(CASE_X + dx, caseTop + 1.7, CASE_Z + dz);
+  post.position.set(CASE_X + dx, caseTop + CASE_H / 2, CASE_Z + dz);
   scene.add(post);
 });
-const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 1.6), exhibitMetal);
-cap.position.set(CASE_X, caseTop + 3.43, CASE_Z);
+const cap = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 2.3), exhibitMetal);
+cap.position.set(CASE_X, caseTop + CASE_H, CASE_Z);
 scene.add(cap);
 
-const frame = new THREE.Group();
-const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.3), exhibitMetal);
-torso.position.y = 1.9;
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), exhibitMetal);
-head.position.y = 2.6;
-const visor = new THREE.Mesh(
-  new THREE.BoxGeometry(0.26, 0.06, 0.02),
-  new THREE.MeshBasicMaterial({ color: 0xffbe6b, toneMapped: false })
+const suitMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.4, metalness: 0.85 });
+const jointMat = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.5, metalness: 0.7 });
+const cyanMat = new THREE.MeshBasicMaterial({ color: 0x7fd6ff, toneMapped: false });
+const up = new THREE.Vector3(0, 1, 0);
+function limb(a, b, r, mat) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const dir = B.clone().sub(A);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 14), mat);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(up, dir.clone().normalize());
+  return m;
+}
+function part(geo, mat, p, scale) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...p);
+  if (scale) m.scale.set(...scale);
+  return m;
+}
+
+const suit = new THREE.Group();
+suit.add(
+  part(new THREE.BoxGeometry(0.95, 1.0, 0.45), suitMat, [0, 2.5, 0.1]),
+  part(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 16), suitMat, [0, 1.85, 0]),
+  part(new THREE.BoxGeometry(0.7, 0.35, 0.4), suitMat, [0, 1.4, 0]),
+  part(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 14), jointMat, [0, 3.2, 0]),
+  part(new THREE.SphereGeometry(0.27, 24, 18), suitMat, [0, 3.5, 0], [0.9, 1.1, 1]),
+  part(new THREE.BoxGeometry(0.42, 0.08, 0.05), cyanMat, [0, 3.52, 0.24]),
+  part(new THREE.BoxGeometry(0.5, 0.03, 0.02), cyanMat, [0, 2.5, 0.33]),
+  part(new THREE.BoxGeometry(0.03, 0.8, 0.02), cyanMat, [0.36, 2.2, 0.33])
 );
-visor.position.set(0, 2.62, 0.17);
-frame.add(torso, head, visor);
-[-0.2, 0.2].forEach((x) => {
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 12), exhibitMetal);
-  leg.position.set(x, 0.85, 0);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 12), exhibitMetal);
-  arm.position.set(x * 2.1, 1.9, 0);
-  arm.rotation.z = x > 0 ? -0.15 : 0.15;
-  frame.add(leg, arm);
+[-1, 1].forEach((side) => {
+  const hip = [side * 0.22, 1.45, 0], knee = [side * 0.24, 0.8, 0], foot = [side * 0.25, 0.12, 0.05];
+  const shoulder = [side * 0.6, 3.0, 0], elbow = [side * 0.8, 2.25, 0.1], wrist = [side * 0.9, 1.6, 0.25];
+  suit.add(
+    limb(hip, knee, 0.1, suitMat),
+    limb(knee, foot, 0.08, suitMat),
+    part(new THREE.BoxGeometry(0.24, 0.12, 0.42), jointMat, [side * 0.25, 0.06, 0.12]),
+    part(new THREE.SphereGeometry(0.13, 16, 12), jointMat, knee),
+    part(new THREE.SphereGeometry(0.2, 16, 12), suitMat, shoulder),
+    limb(shoulder, elbow, 0.09, suitMat),
+    limb(elbow, wrist, 0.08, suitMat),
+    part(new THREE.SphereGeometry(0.12, 16, 12), jointMat, elbow),
+    part(new THREE.SphereGeometry(0.11, 16, 12), suitMat, wrist)
+  );
 });
-frame.position.set(CASE_X, caseTop, CASE_Z);
-scene.add(frame);
+suit.position.set(CASE_X, caseTop, CASE_Z);
+scene.add(suit);
 overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
 
 // ----- Camera: two splines, one for position and one for the look target -----
