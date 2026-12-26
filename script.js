@@ -26,8 +26,8 @@ const FRAME_Y = 2.6;          // centre height of the works
 const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
 const TEXT_A = 0;             // the name and bio sit at angle 0
-const START_A = -0.4;         // camera starts here, nearer the first works
-const START_LOOK_A = 0.45;
+const START_A = -0.1;         // camera starts here, nearer the first works
+const START_LOOK_A = 0.55;
 const WORK_A = PROJECTS.map((_, i) => STEP * (i + 1));
 const CONTACT_A = STEP * (N + 1);
 
@@ -326,7 +326,7 @@ function overheadSpot(x, z, topY) {
 }
 
 // Centrepiece: a robotic suit in a glass case, in the middle of the rotunda
-const CASE_X = 0, CASE_Z = 0;
+const CASE_X = 4.05, CASE_Z = 21.8;   // left foreground of the entrance view
 const caseTop = pedestal(CASE_X, CASE_Z, 2.6, 2.6, 0.35);
 const CASE_H = 4.8;
 const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.6 });
