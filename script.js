@@ -356,6 +356,8 @@ draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/li
 gltfLoader.setDRACOLoader(draco);
 gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
   const model = gltf.scene;
+  // Turn the model to face outward, toward the works and the camera's track
+  model.rotation.y = Math.atan2(CASE_X, CASE_Z) + Math.PI;
   const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const k = (CASE_H - 0.8) / size.y;
