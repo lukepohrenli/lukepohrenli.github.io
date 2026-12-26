@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 // ----- Projects: one list drives the wall, the list view and the detail view -----
 const PROJECTS = [
@@ -19,7 +21,7 @@ const N = PROJECTS.length;
 const R = 28;                 // wall radius
 const WALL_H = 9;             // ceiling height
 const CAM_Y = 2.4;            // camera height
-const CAM_R = 24;             // camera track radius, inside the wall, close to the works
+const CAM_R = 26;             // camera track radius, inside the wall, close to the works
 const FRAME_Y = 2.6;          // centre height of the works
 const LIGHT_R = R - 3;        // ceiling track of the downlights
 const STEP = 0.36;            // about 20.6 degrees between works
@@ -341,53 +343,21 @@ const cap = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 2.3), exhibitMetal);
 cap.position.set(CASE_X, caseTop + CASE_H, CASE_Z);
 scene.add(cap);
 
-const suitMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.4, metalness: 0.85 });
-const jointMat = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.5, metalness: 0.7 });
-const cyanMat = new THREE.MeshBasicMaterial({ color: 0x7fd6ff, toneMapped: false });
-const up = new THREE.Vector3(0, 1, 0);
-function limb(a, b, r, mat) {
-  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
-  const dir = B.clone().sub(A);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, dir.length(), 14), mat);
-  m.position.copy(A).add(B).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(up, dir.clone().normalize());
-  return m;
-}
-function part(geo, mat, p, scale) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(...p);
-  if (scale) m.scale.set(...scale);
-  return m;
-}
-
-const suit = new THREE.Group();
-suit.add(
-  part(new THREE.BoxGeometry(0.95, 1.0, 0.45), suitMat, [0, 2.5, 0.1]),
-  part(new THREE.CylinderGeometry(0.22, 0.26, 0.6, 16), suitMat, [0, 1.85, 0]),
-  part(new THREE.BoxGeometry(0.7, 0.35, 0.4), suitMat, [0, 1.4, 0]),
-  part(new THREE.CylinderGeometry(0.1, 0.12, 0.2, 14), jointMat, [0, 3.2, 0]),
-  part(new THREE.SphereGeometry(0.27, 24, 18), suitMat, [0, 3.5, 0], [0.9, 1.1, 1]),
-  part(new THREE.BoxGeometry(0.42, 0.08, 0.05), cyanMat, [0, 3.52, 0.24]),
-  part(new THREE.BoxGeometry(0.5, 0.03, 0.02), cyanMat, [0, 2.5, 0.33]),
-  part(new THREE.BoxGeometry(0.03, 0.8, 0.02), cyanMat, [0.36, 2.2, 0.33])
-);
-[-1, 1].forEach((side) => {
-  const hip = [side * 0.22, 1.45, 0], knee = [side * 0.24, 0.8, 0], foot = [side * 0.25, 0.12, 0.05];
-  const shoulder = [side * 0.6, 3.0, 0], elbow = [side * 0.8, 2.25, 0.1], wrist = [side * 0.9, 1.6, 0.25];
-  suit.add(
-    limb(hip, knee, 0.1, suitMat),
-    limb(knee, foot, 0.08, suitMat),
-    part(new THREE.BoxGeometry(0.24, 0.12, 0.42), jointMat, [side * 0.25, 0.06, 0.12]),
-    part(new THREE.SphereGeometry(0.13, 16, 12), jointMat, knee),
-    part(new THREE.SphereGeometry(0.2, 16, 12), suitMat, shoulder),
-    limb(shoulder, elbow, 0.09, suitMat),
-    limb(elbow, wrist, 0.08, suitMat),
-    part(new THREE.SphereGeometry(0.12, 16, 12), jointMat, elbow),
-    part(new THREE.SphereGeometry(0.11, 16, 12), suitMat, wrist)
-  );
-});
-suit.position.set(CASE_X, caseTop, CASE_Z);
-scene.add(suit);
+// The centrepiece model, scaled to fill the glass case and sitting on the pedestal
+const gltfLoader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+gltfLoader.setDRACOLoader(draco);
+gltfLoader.load('models/hell-nemesis.glb', (gltf) => {
+  const model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const k = (CASE_H - 0.8) / size.y;
+  model.scale.setScalar(k);
+  const c = box.getCenter(new THREE.Vector3()).multiplyScalar(k);
+  model.position.set(CASE_X - c.x, caseTop - box.min.y * k, CASE_Z - c.z);
+  scene.add(model);
+}, undefined, (err) => console.error('Centrepiece model failed to load', err));
 overheadSpot(CASE_X, CASE_Z, caseTop + 2.0);
 
 // ----- Camera: two splines, one for position and one for the look target -----
